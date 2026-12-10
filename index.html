@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#070b14">
     <title>KEBEK 9 KOTAK - Game Online 2 HP</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -146,10 +150,15 @@
                 <p class="text-[9px] text-slate-400 font-medium tracking-wide mt-0.5">3 Tanda • Taruh & Geser</p>
             </div>
 
-            <button id="soundToggleBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full glass-card text-[10px] font-semibold text-slate-300 hover:text-white btn-press cursor-pointer">
-                <span id="soundIcon">🔊</span>
-                <span id="soundText">Suara</span>
-            </button>
+            <div class="flex items-center gap-1">
+                <button id="fullscreenToggleBtn" title="Layar Penuh" class="inline-flex items-center justify-center w-7 h-7 rounded-full glass-card text-xs font-bold text-slate-300 hover:text-white btn-press cursor-pointer">
+                    <span id="fullscreenIcon">⛶</span>
+                </button>
+                <button id="soundToggleBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full glass-card text-[10px] font-semibold text-slate-300 hover:text-white btn-press cursor-pointer">
+                    <span id="soundIcon">🔊</span>
+                    <span id="soundText">Suara</span>
+                </button>
+            </div>
         </header>
 
         <!-- Toast Notifikasi Mengambang -->
@@ -399,10 +408,67 @@
         // Referensi Elemen DOM
         const connectionDot = document.getElementById('connectionDot');
         const connectionStatus = document.getElementById('connectionStatus');
+        const fullscreenToggleBtn = document.getElementById('fullscreenToggleBtn');
+        const fullscreenIcon = document.getElementById('fullscreenIcon');
         const soundToggleBtn = document.getElementById('soundToggleBtn');
         const soundIcon = document.getElementById('soundIcon');
         const soundText = document.getElementById('soundText');
         const toastBox = document.getElementById('toastBox');
+
+        // ==========================================
+        // MODE LAYAR PENUH (FULLSCREEN) OTOMATIS
+        // ==========================================
+        function isFullscreenActive() {
+            return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+        }
+
+        function updateFullscreenIcon() {
+            fullscreenIcon.textContent = isFullscreenActive() ? '🗗' : '⛶';
+        }
+
+        async function enterFullscreenMode() {
+            if (isFullscreenActive()) return;
+            const el = document.documentElement;
+            try {
+                if (el.requestFullscreen) {
+                    await el.requestFullscreen({ navigationUI: 'hide' });
+                } else if (el.webkitRequestFullscreen) {
+                    await el.webkitRequestFullscreen();
+                } else if (el.msRequestFullscreen) {
+                    await el.msRequestFullscreen();
+                }
+            } catch (_) {
+                // Sebagian browser HP mewajibkan interaksi sentuhan user terlebih dahulu
+            }
+            updateFullscreenIcon();
+        }
+
+        async function toggleFullscreenMode() {
+            try {
+                if (isFullscreenActive()) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                } else {
+                    await enterFullscreenMode();
+                }
+            } catch (_) {}
+            updateFullscreenIcon();
+        }
+
+        fullscreenToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleFullscreenMode();
+        });
+
+        document.addEventListener('fullscreenchange', updateFullscreenIcon);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
+
+        // Otomatis masuk layar penuh pada sentuhan/klik pertama di layar HP
+        ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
+            document.addEventListener(evt, () => {
+                if (!isFullscreenActive()) enterFullscreenMode();
+            }, { once: true, passive: true });
+        });
 
         const lobbyScreen = document.getElementById('lobbyScreen');
         const gameScreen = document.getElementById('gameScreen');
@@ -565,6 +631,7 @@
         // 4. PEMBUATAN & GABUNG RUANGAN
         // ==========================================
         createRoomBtn.addEventListener('click', async () => {
+            enterFullscreenMode();
             const nameVal = playerNameInput.value.trim();
             if (!nameVal) {
                 showToast('Isi nama pemain terlebih dahulu!', 'error');
@@ -619,11 +686,13 @@
         });
 
         openClientBtn.addEventListener('click', () => {
+            enterFullscreenMode();
             clientJoinPanel.classList.remove('hidden');
             roomCodeInput.focus();
         });
 
         joinRoomBtn.addEventListener('click', async () => {
+            enterFullscreenMode();
             const nameVal = playerNameInput.value.trim();
             if (!nameVal) {
                 showToast('Isi nama pemain terlebih dahulu!', 'error');
@@ -1143,6 +1212,7 @@
         // 9. AUTO-RESUME SESI & LINK UNDANGAN URL
         // ==========================================
         async function initApp() {
+            enterFullscreenMode();
             await ensureUserReady();
 
             try {
