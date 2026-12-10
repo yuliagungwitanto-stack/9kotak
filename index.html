@@ -195,8 +195,9 @@
                 <div id="cardPlayerX" class="bg-slate-800/75 border-2 border-slate-700 rounded-2xl p-3 flex flex-col items-center transition-all">
                     <div class="flex items-center gap-1.5 mb-1">
                         <span class="w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-400 font-game font-bold flex items-center justify-center text-sm">X</span>
-                        <span id="labelPlayerX" class="text-xs font-bold text-slate-300">HP Server</span>
+                        <span id="labelPlayerX" class="text-xs font-bold text-slate-300 truncate max-w-[110px]">HP Server</span>
                     </div>
+                    <span id="idPlayerX" class="text-[10px] font-mono text-cyan-300/80 mb-0.5">ID: ------</span>
                     <span id="scoreX" class="font-game text-2xl font-bold text-white">0</span>
                     <!-- Indikator 3 Biji Pemain X -->
                     <div id="piecesX" class="flex items-center gap-1.5 mt-1.5">
@@ -211,8 +212,9 @@
                 <div id="cardPlayerO" class="bg-slate-800/75 border-2 border-slate-700 rounded-2xl p-3 flex flex-col items-center transition-all">
                     <div class="flex items-center gap-1.5 mb-1">
                         <span class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-400 font-game font-bold flex items-center justify-center text-sm">O</span>
-                        <span id="labelPlayerO" class="text-xs font-bold text-slate-300">Menunggu Client...</span>
+                        <span id="labelPlayerO" class="text-xs font-bold text-slate-300 truncate max-w-[110px]">Menunggu Client...</span>
                     </div>
+                    <span id="idPlayerO" class="text-[10px] font-mono text-rose-300/80 mb-0.5">ID: ------</span>
                     <span id="scoreO" class="font-game text-2xl font-bold text-white">0</span>
                     <!-- Indikator 3 Biji Pemain O -->
                     <div id="piecesO" class="flex items-center gap-1.5 mt-1.5">
@@ -287,6 +289,7 @@
 
         // State Aplikasi
         let currentUser = null;
+        let myCustomPlayerId = null; // ID unik pribadi pemain (contoh: SRV-4821 / CLT-9104)
         let currentRoomId = null;
         let mySymbol = null; // 'X' (Server) atau 'O' (Client)
         let selectedIndex = null; // Indeks tanda yang sedang dipilih untuk digeser
@@ -339,6 +342,8 @@
         const cardPlayerO = document.getElementById('cardPlayerO');
         const labelPlayerX = document.getElementById('labelPlayerX');
         const labelPlayerO = document.getElementById('labelPlayerO');
+        const idPlayerX = document.getElementById('idPlayerX');
+        const idPlayerO = document.getElementById('idPlayerO');
         const scoreX = document.getElementById('scoreX');
         const scoreO = document.getElementById('scoreO');
         const piecesX = document.getElementById('piecesX');
@@ -449,6 +454,11 @@
             return Math.floor(1000 + Math.random() * 9000).toString();
         }
 
+        function generatePlayerId(rolePrefix) {
+            const randNum = Math.floor(1000 + Math.random() * 9000);
+            return `${rolePrefix}-${randNum}`;
+        }
+
         function checkWinner(board) {
             for (const line of WIN_LINES) {
                 const [a, b, c] = line;
@@ -491,11 +501,15 @@
                     roomRef = getRoomDocRef(code);
                 }
 
+                myCustomPlayerId = generatePlayerId('SRV');
+
                 const initialData = {
                     roomId: code,
                     playerX: currentUser.uid,
+                    playerXId: myCustomPlayerId,
                     playerXName: serverName,
                     playerO: null,
+                    playerOId: null,
                     playerOName: null,
                     board: ['', '', '', '', '', '', '', '', ''],
                     turn: 'X',
@@ -509,7 +523,7 @@
 
                 await withTimeout(setDoc(roomRef, initialData), 8000);
                 enterRoom(code, 'X');
-                showToast(`Room ID ${code} aktif! Masukkan kode ini di HP Client.`, 'success');
+                showToast(`ID Server kamu: ${myCustomPlayerId} • Room ID: ${code}`, 'success');
             } catch (err) {
                 console.error('Error createRoom:', err);
                 if (err.message === 'TIMEOUT_DB' || err.code === 'unavailable' || err.code === 'permission-denied') {
@@ -586,15 +600,18 @@
                     return;
                 }
 
+                myCustomPlayerId = generatePlayerId('CLT');
+
                 await withTimeout(updateDoc(roomRef, {
                     playerO: currentUser.uid,
+                    playerOId: myCustomPlayerId,
                     playerOName: clientName,
                     status: 'playing',
                     updatedAt: Date.now()
                 }), 8000);
 
                 enterRoom(code, 'O');
-                showToast(`Berhasil terhubung ke Server ${code}!`, 'success');
+                showToast(`ID Client kamu: ${myCustomPlayerId} • Terhubung ke Server ${code}!`, 'success');
             } catch (err) {
                 console.error('Error joinRoom:', err);
                 if (err.message === 'TIMEOUT_DB' || err.code === 'unavailable' || err.code === 'permission-denied') {
@@ -611,11 +628,33 @@
         // ==========================================
         // 5. SINKRONISASI REAL-TIME & RENDER PAPAN (3 TANDA GESER)
         // ==========================================
+        function saveActiveSession(roomId, symbol, playerId) {
+            try {
+                sessionStorage.setItem('kebek_active_session', JSON.stringify({
+                    roomId,
+                    symbol,
+                    playerId,
+                    savedAt: Date.now()
+                }));
+            } catch (e) {
+                // Abaikan jika sessionStorage dibatasi
+            }
+        }
+
+        function clearActiveSession() {
+            try {
+                sessionStorage.removeItem('kebek_active_session');
+            } catch (e) {
+                // Abaikan
+            }
+        }
+
         function enterRoom(roomId, symbol) {
             currentRoomId = roomId;
             mySymbol = symbol;
             selectedIndex = null;
             lastBoardSnapshot = '';
+            saveActiveSession(roomId, symbol, myCustomPlayerId);
 
             lobbyScreen.classList.add('hidden');
             gameScreen.classList.remove('hidden');
@@ -670,6 +709,8 @@
             const nameO = data.playerOName || 'Menunggu Client...';
             labelPlayerX.textContent = data.playerX ? nameX : 'Menunggu Server...';
             labelPlayerO.textContent = data.playerO ? nameO : 'Menunggu Client...';
+            idPlayerX.textContent = data.playerXId ? `ID: ${data.playerXId}` : 'ID: ------';
+            idPlayerO.textContent = data.playerOId ? `ID: ${data.playerOId}` : 'ID: ------';
 
             const placedX = countPieces(data.board, 'X');
             const placedO = countPieces(data.board, 'O');
@@ -863,20 +904,20 @@
                 });
             } catch (err) {
                 console.error('Move update error:', err);
-                showToast('Gagal mengirim langkah. Cek koneksi internet.', 'error');
+                showToast('Gagal mengirim langkah ke server. Periksa internet!', 'error');
             } finally {
                 isSubmittingMove = false;
             }
         }
 
-        // Tombol Main Lagi (Ronde Berikutnya)
+        // Main Lagi (Ronde Berikutnya)
         rematchBtn.addEventListener('click', async () => {
             if (!currentRoomId) return;
+            rematchBtn.disabled = true;
             try {
                 const roomRef = getRoomDocRef(currentRoomId);
                 const snap = await getDoc(roomRef);
                 if (!snap.exists()) return;
-
                 const data = snap.data();
                 const nextStarter = data.starter === 'X' ? 'O' : 'X';
                 selectedIndex = null;
@@ -885,14 +926,15 @@
                     board: ['', '', '', '', '', '', '', '', ''],
                     turn: nextStarter,
                     starter: nextStarter,
-                    status: data.playerO ? 'playing' : 'waiting',
+                    status: 'playing',
                     winner: null,
                     winLine: [],
                     updatedAt: Date.now()
                 });
             } catch (err) {
-                console.error('Rematch error:', err);
                 showToast('Gagal memulai ronde baru.', 'error');
+            } finally {
+                rematchBtn.disabled = false;
             }
         });
 
@@ -908,21 +950,40 @@
             showToast(`Room ID ${currentRoomId} berhasil disalin!`, 'success');
         });
 
-        // Bagikan Link Otomatis (?room=XXXX)
-        shareLinkBtn.addEventListener('click', () => {
+        // Bagikan Link Otomatis (?room=XXXX) langsung lewat menu Share HP / WhatsApp tanpa keluar sesi
+        shareLinkBtn.addEventListener('click', async () => {
             if (!currentRoomId) return;
+            saveActiveSession(currentRoomId, mySymbol, myCustomPlayerId);
             const shareUrl = `${window.location.origin}${window.location.pathname}?room=${currentRoomId}`;
+            const shareText = `Ayo duel KEBEK 9 KOTAK! Masuk sebagai Client dengan Room ID: ${currentRoomId} atau klik link ini: ${shareUrl}`;
+
+            // Gunakan menu Share bawaan HP (WhatsApp, Telegram, dll.) jika tersedia agar tidak perlu keluar browser
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Undangan Main KEBEK 9 KOTAK',
+                        text: shareText,
+                        url: shareUrl
+                    });
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+
+            // Fallback: salin link ke clipboard
             const tempInput = document.createElement('input');
             tempInput.value = shareUrl;
             document.body.appendChild(tempInput);
             tempInput.select();
             document.execCommand('copy');
             document.body.removeChild(tempInput);
-            showToast('Link undangan disalin! Kirimkan ke HP Client.', 'success');
+            showToast(`Link & Room ID ${currentRoomId} disalin! Sesi game tetap aktif.`, 'success');
         });
 
         // Keluar ke Menu Awal
         function exitToLobby() {
+            clearActiveSession();
             if (unsubscribeRoom) {
                 unsubscribeRoom();
                 unsubscribeRoom = null;
@@ -936,10 +997,36 @@
 
         leaveRoomBtn.addEventListener('click', exitToLobby);
 
-        // Jalankan Autentikasi & Cek Parameter ?room= pada URL saat halaman siap
+        // Jalankan Autentikasi, Pulihkan Sesi jika berpindah aplikasi, & Cek Parameter ?room=
         async function initApp() {
             try {
                 await authenticateUser();
+
+                // 1. Cek apakah ada sesi game aktif sebelum berpindah aplikasi/tab di HP
+                let restored = false;
+                try {
+                    const rawSession = sessionStorage.getItem('kebek_active_session');
+                    if (rawSession) {
+                        const saved = JSON.parse(rawSession);
+                        if (saved && saved.roomId && saved.symbol) {
+                            const snap = await withTimeout(getDoc(getRoomDocRef(saved.roomId)), 6000);
+                            if (snap.exists()) {
+                                myCustomPlayerId = saved.playerId || (saved.symbol === 'X' ? 'SRV-ACTIVE' : 'CLT-ACTIVE');
+                                enterRoom(saved.roomId, saved.symbol);
+                                showToast(`Sesi Room ${saved.roomId} dilanjutkan otomatis!`, 'success');
+                                restored = true;
+                            } else {
+                                clearActiveSession();
+                            }
+                        }
+                    }
+                } catch (e) {
+                    // Lanjut ke pengecekan URL jika gagal memulihkan
+                }
+
+                if (restored) return;
+
+                // 2. Jika membuka dari link undangan (?room=XXXX)
                 const params = new URLSearchParams(window.location.search);
                 const autoRoom = params.get('room');
                 if (autoRoom && /^\d{4}$/.test(autoRoom)) {
