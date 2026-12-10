@@ -68,21 +68,24 @@
         .cell-box:active:not(:disabled) {
             transform: scale(0.94);
         }
-        /* Ukuran papan 9 kotak adaptif agar tidak pernah nge-zoom atau menimpa chat */
+        /* Ukuran papan 9 kotak proporsional khusus layar HP agar tidak pernah tumpang tindih */
         .board-wrapper {
-            width: min(74vw, 39vh, 265px);
-            height: min(74vw, 39vh, 265px);
+            width: 100%;
+            max-width: min(76vw, 270px);
+            aspect-ratio: 1 / 1;
+            margin-left: auto;
+            margin-right: auto;
         }
     </style>
 </head>
-<body class="min-h-[100dvh] flex flex-col items-center justify-center px-3 py-2 overflow-x-hidden">
+<body class="min-h-[100dvh] w-full flex flex-col items-center justify-between px-3 py-2.5 overflow-x-hidden overflow-y-auto">
 
-    <!-- Container Utama Proporsional & Rapi -->
-    <main class="w-full max-w-[390px] mx-auto flex flex-col gap-2">
+    <!-- Container Utama Khusus Layar HP -->
+    <main class="w-full max-w-[380px] mx-auto my-auto flex flex-col gap-2.5">
         
         <!-- Header Judul Aplikasi Ringkas -->
-        <header class="text-center w-full">
-            <div class="flex items-center justify-between gap-2 mb-0.5">
+        <header class="text-center w-full shrink-0">
+            <div class="flex items-center justify-between gap-2 mb-1">
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-[10px] font-semibold text-slate-300">
                     <span id="connectionDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     <span id="connectionStatus">ONLINE</span>
@@ -92,22 +95,19 @@
                     <span id="soundText">Suara</span>
                 </button>
             </div>
-            <h1 class="font-game text-2xl font-bold tracking-wider bg-gradient-to-r from-cyan-400 via-blue-400 to-rose-400 bg-clip-text text-transparent drop-shadow leading-tight">
+            <h1 class="font-game text-xl sm:text-2xl font-bold tracking-wider bg-gradient-to-r from-cyan-400 via-blue-400 to-rose-400 bg-clip-text text-transparent drop-shadow leading-tight">
                 KEBEK 9 KOTAK
             </h1>
-            <p class="text-slate-400 text-[11px] leading-tight">3 Tanda • Taruh lalu Geser hingga 3 Sejajar</p>
+            <p class="text-slate-400 text-[10px] leading-tight">3 Tanda • Taruh lalu Geser hingga 3 Sejajar</p>
         </header>
 
         <!-- Kotak Notifikasi / Toast Pengganti Alert -->
-        <div id="toastBox" class="hidden w-full px-3 py-1.5 rounded-xl text-[11px] font-medium text-center transition-all duration-300 border"></div>
+        <div id="toastBox" class="hidden w-full shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-medium text-center transition-all duration-300 border"></div>
 
         <!-- ==========================================
              LAYAR 1: LOBBY PEMILIHAN SERVER / CLIENT
              ========================================== -->
-        <section id="lobbyScreen" class="w-full bg-slate-800/80 backdrop-blur-md border border-slate-700/80 rounded-3xl p-4 sm:p-5 shadow-2xl">
-            <div class="text-center mb-3">
-                <h2 class="text-base font-bold text-white">Identitas & Peran HP Ini</h2>
-                <p class="text-[11px] text-slate-400">Isi namamu lalu pilih Server atau Client</p>
+        <section id="lobbyScreen" class="w-full shrink-0 bg-slate-800/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-4 shadow-2xl">
             </div>
 
             <!-- Input Nama Pemain -->
@@ -167,19 +167,19 @@
         <!-- ==========================================
              LAYAR 2: ARENA 9 KOTAK + CHAT TIPIS RAPI
              ========================================== -->
-        <section id="gameScreen" class="hidden w-full flex flex-col gap-2">
+        <section id="gameScreen" class="hidden w-full flex flex-col gap-2.5">
             
             <!-- Bar Atas: Room ID & Tombol Undang / Keluar -->
-            <div class="w-full bg-slate-800/85 border border-slate-700/80 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shadow">
-                <div class="flex items-center gap-1.5">
-                    <span id="roleBadge" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">SERVER</span>
-                    <span id="displayRoomCode" class="font-game text-lg font-bold tracking-widest text-amber-400 leading-none">----</span>
-                    <button id="copyCodeBtn" title="Salin Kode" class="px-2 py-0.5 rounded-md bg-slate-700/80 hover:bg-slate-600 text-slate-200 text-[10px] font-semibold transition cursor-pointer">
+            <div class="w-full shrink-0 bg-slate-800/90 border border-slate-700/80 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shadow">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="roleBadge" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 shrink-0">SERVER</span>
+                    <span id="displayRoomCode" class="font-game text-base font-bold tracking-widest text-amber-400 leading-none">----</span>
+                    <button id="copyCodeBtn" title="Salin Kode" class="px-2 py-0.5 rounded-md bg-slate-700/80 hover:bg-slate-600 text-slate-200 text-[10px] font-semibold transition cursor-pointer shrink-0">
                         Salin
                     </button>
                 </div>
 
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button id="shareLinkBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-[11px] font-semibold transition cursor-pointer">
                         Undang
                     </button>
@@ -190,10 +190,10 @@
             </div>
 
             <!-- Kartu Pemain X & O Ringkas Horizontal -->
-            <div class="w-full grid grid-cols-2 gap-2">
+            <div class="w-full shrink-0 grid grid-cols-2 gap-2">
                 <!-- Kartu Pemain X (Server) -->
-                <div id="cardPlayerX" class="bg-slate-800/80 border-2 border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all">
-                    <div class="min-w-0">
+                <div id="cardPlayerX" class="bg-slate-800/85 border-2 border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0">
+                    <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1">
                             <span class="w-4 h-4 rounded bg-cyan-500/20 text-cyan-400 font-game font-bold flex items-center justify-center text-[11px] shrink-0">X</span>
                             <span id="labelPlayerX" class="text-xs font-bold text-slate-200 truncate">Server</span>
@@ -208,12 +208,12 @@
                             <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
                         </div>
                     </div>
-                    <span id="scoreX" class="font-game text-xl font-bold text-white pl-1">0</span>
+                    <span id="scoreX" class="font-game text-xl font-bold text-white pl-1.5 shrink-0">0</span>
                 </div>
 
                 <!-- Kartu Pemain O (Client) -->
-                <div id="cardPlayerO" class="bg-slate-800/80 border-2 border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all">
-                    <div class="min-w-0">
+                <div id="cardPlayerO" class="bg-slate-800/85 border-2 border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0">
+                    <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1">
                             <span class="w-4 h-4 rounded bg-rose-500/20 text-rose-400 font-game font-bold flex items-center justify-center text-[11px] shrink-0">O</span>
                             <span id="labelPlayerO" class="text-xs font-bold text-slate-200 truncate">Client...</span>
@@ -228,35 +228,35 @@
                             <span class="w-2 h-2 rounded-full bg-rose-400"></span>
                         </div>
                     </div>
-                    <span id="scoreO" class="font-game text-xl font-bold text-white pl-1">0</span>
+                    <span id="scoreO" class="font-game text-xl font-bold text-white pl-1.5 shrink-0">0</span>
                 </div>
             </div>
 
             <!-- Banner Status Giliran / Hasil -->
-            <div id="turnBanner" class="w-full py-1.5 px-3 rounded-xl bg-slate-800/90 border border-slate-700 text-center font-bold text-xs shadow transition-all">
+            <div id="turnBanner" class="w-full shrink-0 py-1.5 px-3 rounded-xl bg-slate-800/90 border border-slate-700 text-center font-bold text-[11px] leading-snug shadow transition-all">
                 Menunggu HP Client bergabung...
             </div>
 
-            <!-- PAPAN PERMAINAN 9 KOTAK (3x3) UKURAN TERKENDALI -->
-            <div class="w-full flex items-center justify-center my-0.5">
-                <div class="board-wrapper bg-slate-800/85 p-2 rounded-2xl border border-slate-700/90 shadow-xl">
-                    <div id="boardGrid" class="grid grid-cols-3 gap-1.5 w-full h-full">
+            <!-- PAPAN PERMAINAN 9 KOTAK (3x3) PROPORTIONAL HP -->
+            <div class="w-full shrink-0 py-1 flex items-center justify-center">
+                <div class="board-wrapper bg-slate-800/90 p-2 rounded-2xl border border-slate-700/90 shadow-xl">
+                    <div id="boardGrid" class="grid grid-cols-3 grid-rows-3 gap-1.5 w-full h-full">
                         <!-- 9 Kotak di-render otomatis oleh JavaScript -->
                     </div>
                 </div>
             </div>
 
             <!-- Tombol Main Lagi (Muncul saat ronde selesai) -->
-            <button id="rematchBtn" class="hidden btn-arcade w-full py-2 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-xs cursor-pointer">
+            <button id="rematchBtn" class="hidden shrink-0 btn-arcade w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-xs cursor-pointer">
                 🔄 Main Lagi (Ronde Berikutnya)
             </button>
 
             <!-- ==========================================
                  KOLOM CHAT TIPIS MINIMALIS DI BAWAH 9 KOTAK
                  ========================================== -->
-            <div class="w-full bg-slate-900/95 border border-slate-700/90 rounded-xl px-2.5 py-1.5 shadow-lg">
+            <div class="w-full shrink-0 bg-slate-900/95 border border-slate-700/90 rounded-xl px-2.5 py-1.5 shadow-lg">
                 <!-- Baris Pesan Terakhir (1 Baris Tipis) -->
-                <div id="chatMessagesBox" class="w-full h-[20px] overflow-hidden flex items-center text-[11px] text-slate-300 mb-1 px-0.5">
+                <div id="chatMessagesBox" class="w-full min-h-[18px] overflow-hidden flex items-center text-[11px] text-slate-300 mb-1 px-0.5">
                     <span class="text-slate-500 italic truncate">💬 Belum ada chat • Sapa lawanmu di bawah</span>
                 </div>
 
