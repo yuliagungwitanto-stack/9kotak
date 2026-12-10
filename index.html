@@ -42,6 +42,16 @@
             border-color: #facc15 !important;
             background: rgba(250, 204, 21, 0.16) !important;
         }
+        /* Animasi tanda yang dipilih untuk digeser */
+        @keyframes selectedBounce {
+            0%, 100% { transform: scale(1.03); box-shadow: 0 0 18px rgba(52, 211, 153, 0.75); }
+            50% { transform: scale(1.08); box-shadow: 0 0 28px rgba(52, 211, 153, 1); }
+        }
+        .selected-cell {
+            animation: selectedBounce 0.9s infinite ease-in-out;
+            border-color: #34d399 !important;
+            background: rgba(16, 185, 129, 0.2) !important;
+        }
         /* Efek tombol 3D arcade */
         .btn-arcade {
             transition: all 0.15s ease;
@@ -74,7 +84,7 @@
             <h1 class="font-game text-3xl sm:text-4xl font-bold tracking-wider bg-gradient-to-r from-cyan-400 via-blue-400 to-rose-400 bg-clip-text text-transparent drop-shadow">
                 KEBEK 9 KOTAK
             </h1>
-            <p class="text-slate-400 text-xs sm:text-sm mt-1">Duel Online 2 HP • Sejajarkan 3 Tanda untuk Menang!</p>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">3 Tanda Per Pemain • Taruh lalu Geser hingga 3 Sejajar!</p>
         </header>
 
         <!-- Kotak Notifikasi / Toast Pengganti Alert -->
@@ -170,7 +180,7 @@
                 </div>
             </div>
 
-            <!-- Kartu Pemain & Papan Skor -->
+            <!-- Kartu Pemain & Papan Skor + Sisa Biji -->
             <div class="w-full grid grid-cols-2 gap-3 mb-3">
                 <!-- Kartu Pemain X (Server) -->
                 <div id="cardPlayerX" class="bg-slate-800/75 border-2 border-slate-700 rounded-2xl p-3 flex flex-col items-center transition-all">
@@ -179,7 +189,13 @@
                         <span id="labelPlayerX" class="text-xs font-bold text-slate-300">HP Server</span>
                     </div>
                     <span id="scoreX" class="font-game text-2xl font-bold text-white">0</span>
-                    <span id="badgeYouX" class="hidden mt-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">HP Ini</span>
+                    <!-- Indikator 3 Biji Pemain X -->
+                    <div id="piecesX" class="flex items-center gap-1.5 mt-1.5">
+                        <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                    </div>
+                    <span id="badgeYouX" class="hidden mt-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">HP Ini</span>
                 </div>
 
                 <!-- Kartu Pemain O (Client) -->
@@ -189,7 +205,13 @@
                         <span id="labelPlayerO" class="text-xs font-bold text-slate-300">Menunggu Client...</span>
                     </div>
                     <span id="scoreO" class="font-game text-2xl font-bold text-white">0</span>
-                    <span id="badgeYouO" class="hidden mt-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">HP Ini</span>
+                    <!-- Indikator 3 Biji Pemain O -->
+                    <div id="piecesO" class="flex items-center gap-1.5 mt-1.5">
+                        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                    </div>
+                    <span id="badgeYouO" class="hidden mt-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300">HP Ini</span>
                 </div>
             </div>
 
@@ -222,7 +244,7 @@
         </footer>
     </main>
 
-    <!-- Firebase & Logika Game Multiplayer -->
+    <!-- Firebase & Logika Game Multiplayer (3 Tanda Bisa Digeser) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -243,12 +265,10 @@
         const appId = 'kebek9kotak-live';
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        // Gunakan long polling otomatis agar koneksi HP tidak macet pada jaringan seluler/firewall
         const db = initializeFirestore(app, {
             experimentalAutoDetectLongPolling: true
         });
 
-        // Helper batas waktu agar proses tidak menggantung tanpa kabar
         function withTimeout(promise, ms = 8000) {
             return Promise.race([
                 promise,
@@ -260,9 +280,10 @@
         let currentUser = null;
         let currentRoomId = null;
         let mySymbol = null; // 'X' (Server) atau 'O' (Client)
+        let selectedIndex = null; // Indeks tanda yang sedang dipilih untuk digeser
         let unsubscribeRoom = null;
         let soundEnabled = true;
-        let lastMoveCount = 0;
+        let lastBoardSnapshot = '';
 
         // Pola 8 Kombinasi Kemenangan (3 Sejajar)
         const WIN_LINES = [
@@ -270,6 +291,19 @@
             [0, 3, 6], [1, 4, 7], [2, 5, 8], // Vertikal
             [0, 4, 8], [2, 4, 6]             // Diagonal
         ];
+
+        // Garis perpindahan (peta keterhubungan 9 kotak Catur Jawa / Three Men's Morris)
+        const ADJACENT_CELLS = {
+            0: [1, 3, 4],
+            1: [0, 2, 4],
+            2: [1, 4, 5],
+            3: [0, 4, 6],
+            4: [0, 1, 2, 3, 5, 6, 7, 8],
+            5: [2, 4, 8],
+            6: [3, 4, 7],
+            7: [4, 6, 8],
+            8: [4, 5, 7]
+        };
 
         // Elemen DOM
         const connectionDot = document.getElementById('connectionDot');
@@ -296,6 +330,8 @@
         const labelPlayerO = document.getElementById('labelPlayerO');
         const scoreX = document.getElementById('scoreX');
         const scoreO = document.getElementById('scoreO');
+        const piecesX = document.getElementById('piecesX');
+        const piecesO = document.getElementById('piecesO');
         const badgeYouX = document.getElementById('badgeYouX');
         const badgeYouO = document.getElementById('badgeYouO');
         const soundToggleBtn = document.getElementById('soundToggleBtn');
@@ -316,17 +352,17 @@
                     synth.triggerAttackRelease('C5', '16n');
                 } else if (type === 'O') {
                     synth.triggerAttackRelease('E5', '16n');
+                } else if (type === 'select') {
+                    synth.triggerAttackRelease('G4', '32n');
                 } else if (type === 'win') {
                     const now = Tone.now();
                     synth.triggerAttackRelease('C5', '16n', now);
                     synth.triggerAttackRelease('E5', '16n', now + 0.1);
                     synth.triggerAttackRelease('G5', '16n', now + 0.2);
                     synth.triggerAttackRelease('C6', '8n', now + 0.3);
-                } else if (type === 'draw') {
-                    synth.triggerAttackRelease('A3', '8n');
                 }
             } catch (e) {
-                // Abaikan jika browser membatasi audio sebelum interaksi
+                // Abaikan jika audio dibatasi browser
             }
         }
 
@@ -357,7 +393,7 @@
         });
 
         // ==========================================
-        // 3. AUTENTIKASI FIREBASE (DENGAN FALLBACK ID PERANGKAT)
+        // 3. AUTENTIKASI FIREBASE (DENGAN FALLBACK ID)
         // ==========================================
         function getFallbackDeviceId() {
             try {
@@ -386,7 +422,6 @@
             try {
                 await signInAnonymously(auth);
             } catch (error) {
-                console.warn('Menggunakan ID perangkat langsung:', error.code);
                 connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
                 connectionStatus.textContent = 'SERVER SIAP • MODE LANGSUNG';
             }
@@ -410,10 +445,12 @@
                     return { winner: board[a], line };
                 }
             }
-            if (!board.includes('')) {
-                return { winner: 'DRAW', line: [] };
-            }
             return { winner: null, line: [] };
+        }
+
+        // Hitung jumlah tanda milik pemain tertentu yang sudah terpasang di papan
+        function countPieces(board, symbol) {
+            return board.filter(cell => cell === symbol).length;
         }
 
         // HP 1: Klik "SEBAGAI SERVER" -> Buat Room ID & Langsung Masuk Arena Game
@@ -456,7 +493,7 @@
             } catch (err) {
                 console.error('Error createRoom:', err);
                 if (err.message === 'TIMEOUT_DB' || err.code === 'unavailable' || err.code === 'permission-denied') {
-                    showToast('Database Firestore belum aktif / akses diblokir. Cek Firestore Test Mode di Firebase Console!', 'error');
+                    showToast('Database Firestore belum aktif / akses diblokir. Cek Firestore Test Mode!', 'error');
                 } else {
                     showToast('Gagal membuat ruangan: ' + (err.message || err.code), 'error');
                 }
@@ -472,7 +509,6 @@
             roomCodeInput.focus();
         });
 
-        // Filter input agar hanya menerima 4 digit angka
         roomCodeInput.addEventListener('input', () => {
             roomCodeInput.value = roomCodeInput.value.replace(/\D/g, '').slice(0, 4);
         });
@@ -540,12 +576,13 @@
         });
 
         // ==========================================
-        // 5. SINKRONISASI REAL-TIME & RENDER PAPAN
+        // 5. SINKRONISASI REAL-TIME & RENDER PAPAN (3 TANDA GESER)
         // ==========================================
         function enterRoom(roomId, symbol) {
             currentRoomId = roomId;
             mySymbol = symbol;
-            lastMoveCount = 0;
+            selectedIndex = null;
+            lastBoardSnapshot = '';
 
             lobbyScreen.classList.add('hidden');
             gameScreen.classList.remove('hidden');
@@ -579,6 +616,19 @@
             });
         }
 
+        function renderPieceIndicators(container, placedCount, activeColorClass) {
+            const remaining = Math.max(0, 3 - placedCount);
+            let dotsHtml = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < remaining) {
+                    dotsHtml += `<span class="w-3 h-3 rounded-full ${activeColorClass} shadow-sm" title="Biji tersisa"></span>`;
+                } else {
+                    dotsHtml += `<span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-600" title="Sudah di papan"></span>`;
+                }
+            }
+            container.innerHTML = dotsHtml;
+        }
+
         function renderGameState(data) {
             scoreX.textContent = data.scores?.X ?? 0;
             scoreO.textContent = data.scores?.O ?? 0;
@@ -586,23 +636,36 @@
             labelPlayerX.textContent = data.playerX ? 'HP Server (X)' : 'Menunggu Server...';
             labelPlayerO.textContent = data.playerO ? 'HP Client (O)' : 'Menunggu Client...';
 
-            const moveCount = data.board.filter(c => c !== '').length;
-            if (moveCount > lastMoveCount) {
+            const placedX = countPieces(data.board, 'X');
+            const placedO = countPieces(data.board, 'O');
+            renderPieceIndicators(piecesX, placedX, 'bg-cyan-400');
+            renderPieceIndicators(piecesO, placedO, 'bg-rose-400');
+
+            // Reset pilihan jika bukan giliran kita atau ronde selesai
+            if (data.status !== 'playing' || data.turn !== mySymbol) {
+                selectedIndex = null;
+            }
+
+            // Mainkan efek suara saat papan berubah
+            const boardStr = data.board.join(',');
+            if (lastBoardSnapshot && boardStr !== lastBoardSnapshot) {
                 const lastTurn = data.turn === 'X' ? 'O' : 'X';
-                if (data.winner && data.winner !== 'DRAW') {
+                if (data.winner) {
                     playSound('win');
-                } else if (data.winner === 'DRAW') {
-                    playSound('draw');
                 } else {
                     playSound(lastTurn);
                 }
             }
-            lastMoveCount = moveCount;
+            lastBoardSnapshot = boardStr;
 
+            // Sorot kartu pemain aktif
             cardPlayerX.className = 'bg-slate-800/75 border-2 rounded-2xl p-3 flex flex-col items-center transition-all ' +
                 (data.status === 'playing' && data.turn === 'X' ? 'border-cyan-400 shadow-lg shadow-cyan-500/20 scale-[1.02]' : 'border-slate-700 opacity-80');
             cardPlayerO.className = 'bg-slate-800/75 border-2 rounded-2xl p-3 flex flex-col items-center transition-all ' +
                 (data.status === 'playing' && data.turn === 'O' ? 'border-rose-400 shadow-lg shadow-rose-500/20 scale-[1.02]' : 'border-slate-700 opacity-80');
+
+            const myPlacedCount = countPieces(data.board, mySymbol);
+            const isPlacingPhase = myPlacedCount < 3;
 
             rematchBtn.classList.add('hidden');
             if (data.status === 'waiting') {
@@ -611,18 +674,24 @@
             } else if (data.status === 'playing') {
                 const isMyTurn = data.turn === mySymbol;
                 if (isMyTurn) {
-                    turnBanner.textContent = `🎯 GILIRAN KAMU (${mySymbol})! Ketuk kotak kosong`;
-                    turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-center font-bold text-sm sm:text-base mb-4 animate-pulse';
+                    if (isPlacingPhase) {
+                        const sisa = 3 - myPlacedCount;
+                        turnBanner.textContent = `🎯 GILIRANMU (${mySymbol})! Taruh tanda (${sisa} tersisa)`;
+                    } else if (selectedIndex === null) {
+                        turnBanner.textContent = `👆 PILIH TANDA (${mySymbol}) milikmu untuk digeser!`;
+                    } else {
+                        turnBanner.textContent = `➡️ GESER KE KOTAK KOSONG yang menyala!`;
+                    }
+                    turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-center font-bold text-sm sm:text-base mb-4';
                 } else {
-                    turnBanner.textContent = `⏳ Giliran Lawan (${data.turn}) sedang berpikir...`;
+                    const oppPlaced = countPieces(data.board, data.turn);
+                    const oppAction = oppPlaced < 3 ? 'menaruh tanda' : 'menggeser tanda';
+                    turnBanner.textContent = `⏳ Giliran Lawan (${data.turn}) sedang ${oppAction}...`;
                     turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-slate-800/90 border border-slate-700 text-slate-300 text-center font-bold text-sm sm:text-base mb-4';
                 }
             } else if (data.status === 'finished') {
                 rematchBtn.classList.remove('hidden');
-                if (data.winner === 'DRAW') {
-                    turnBanner.textContent = '🤝 HASIL SERI! Tidak ada yang sejajar 3';
-                    turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-slate-700/80 border border-slate-500 text-white text-center font-bold text-sm sm:text-base mb-4';
-                } else if (data.winner === mySymbol) {
+                if (data.winner === mySymbol) {
                     turnBanner.textContent = '🏆 SELAMAT! KAMU MENANG (3 SEJAJAR)!';
                     turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-amber-500/25 border border-amber-400 text-amber-300 text-center font-bold text-sm sm:text-base mb-4';
                 } else {
@@ -631,38 +700,101 @@
                 }
             }
 
+            // Render 9 Kotak Papan
+            const isMyTurn = data.status === 'playing' && data.turn === mySymbol;
+            const validTargets = (isMyTurn && !isPlacingPhase && selectedIndex !== null)
+                ? ADJACENT_CELLS[selectedIndex].filter(i => data.board[i] === '')
+                : [];
+
             boardGrid.innerHTML = '';
             data.board.forEach((cellVal, idx) => {
                 const btn = document.createElement('button');
                 const isWinCell = Array.isArray(data.winLine) && data.winLine.includes(idx);
-                const canClick = data.status === 'playing' && data.turn === mySymbol && cellVal === '';
+                const isSelected = isMyTurn && !isPlacingPhase && selectedIndex === idx;
+                const isTargetMove = validTargets.includes(idx);
 
-                btn.className = `cell-box rounded-2xl bg-slate-900/90 border-2 flex items-center justify-center font-game text-5xl sm:text-6xl font-bold shadow-inner ${
-                    isWinCell ? 'win-cell' : 'border-slate-700/90'
-                } ${canClick ? 'hover:bg-slate-800 hover:border-slate-500 cursor-pointer' : 'cursor-default'}`;
+                let canClick = false;
+                if (isMyTurn) {
+                    if (isPlacingPhase) {
+                        // Fase 1: Bisa klik kotak kosong mana saja untuk menaruh 3 tanda awal
+                        canClick = cellVal === '';
+                    } else {
+                        // Fase 2: Bisa klik tanda sendiri untuk memilih/mengganti pilihan, atau klik kotak tujuan kosong yang terhubung
+                        canClick = (cellVal === mySymbol) || isTargetMove;
+                    }
+                }
+
+                let borderStyle = 'border-slate-700/90';
+                if (isWinCell) {
+                    borderStyle = 'win-cell';
+                } else if (isSelected) {
+                    borderStyle = 'selected-cell';
+                } else if (isTargetMove) {
+                    borderStyle = 'border-emerald-400/80 bg-emerald-500/15 ring-2 ring-emerald-400/40';
+                }
+
+                btn.className = `cell-box rounded-2xl bg-slate-900/90 border-2 flex items-center justify-center font-game text-5xl sm:text-6xl font-bold shadow-inner relative ${borderStyle} ${
+                    canClick ? 'hover:bg-slate-800 hover:border-slate-400 cursor-pointer' : 'cursor-default'
+                }`;
 
                 if (cellVal === 'X') {
                     btn.innerHTML = '<span class="symbol-pop text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.6)]">X</span>';
                 } else if (cellVal === 'O') {
                     btn.innerHTML = '<span class="symbol-pop text-rose-400 drop-shadow-[0_0_12px_rgba(251,113,133,0.6)]">O</span>';
+                } else if (isTargetMove) {
+                    btn.innerHTML = '<span class="w-4 h-4 rounded-full bg-emerald-400/70 animate-ping"></span>';
                 }
 
                 btn.disabled = !canClick;
                 if (canClick) {
-                    btn.addEventListener('click', () => handleCellMove(idx, data));
+                    btn.addEventListener('click', () => handleCellClick(idx, data));
                 }
 
                 boardGrid.appendChild(btn);
             });
         }
 
-        async function handleCellMove(index, currentData) {
+        async function handleCellClick(index, currentData) {
             if (!currentRoomId || currentData.status !== 'playing' || currentData.turn !== mySymbol) return;
-            if (currentData.board[index] !== '') return;
 
-            const newBoard = [...currentData.board];
-            newBoard[index] = mySymbol;
+            const myPlacedCount = countPieces(currentData.board, mySymbol);
+            const isPlacingPhase = myPlacedCount < 3;
 
+            // FASE 1: Menaruh 3 tanda awal
+            if (isPlacingPhase) {
+                if (currentData.board[index] !== '') return;
+                const newBoard = [...currentData.board];
+                newBoard[index] = mySymbol;
+                await commitBoardMove(newBoard, currentData);
+                return;
+            }
+
+            // FASE 2: Menggeser tanda (3 tanda sudah di papan)
+            if (currentData.board[index] === mySymbol) {
+                // Pilih atau batalkan pilihan tanda milik sendiri
+                selectedIndex = (selectedIndex === index) ? null : index;
+                playSound('select');
+                renderGameState(currentData);
+                return;
+            }
+
+            // Jika sudah memilih tanda dan mengklik kotak tujuan kosong yang bersebelahan
+            if (selectedIndex !== null && currentData.board[index] === '') {
+                const allowedTargets = ADJACENT_CELLS[selectedIndex] || [];
+                if (!allowedTargets.includes(index)) {
+                    showToast('Geser tanda ke kotak kosong yang bersebelahan/terhubung garis!', 'info');
+                    return;
+                }
+
+                const newBoard = [...currentData.board];
+                newBoard[selectedIndex] = '';
+                newBoard[index] = mySymbol;
+                selectedIndex = null;
+                await commitBoardMove(newBoard, currentData);
+            }
+        }
+
+        async function commitBoardMove(newBoard, currentData) {
             const result = checkWinner(newBoard);
             const nextTurn = mySymbol === 'X' ? 'O' : 'X';
             const updatedScores = { ...(currentData.scores || { X: 0, O: 0 }) };
@@ -670,9 +802,7 @@
             let nextStatus = 'playing';
             if (result.winner) {
                 nextStatus = 'finished';
-                if (result.winner === 'X' || result.winner === 'O') {
-                    updatedScores[result.winner] = (updatedScores[result.winner] || 0) + 1;
-                }
+                updatedScores[result.winner] = (updatedScores[result.winner] || 0) + 1;
             }
 
             try {
@@ -701,6 +831,7 @@
 
                 const data = snap.data();
                 const nextStarter = data.starter === 'X' ? 'O' : 'X';
+                selectedIndex = null;
 
                 await updateDoc(roomRef, {
                     board: ['', '', '', '', '', '', '', '', ''],
@@ -750,6 +881,7 @@
             }
             currentRoomId = null;
             mySymbol = null;
+            selectedIndex = null;
             gameScreen.classList.add('hidden');
             lobbyScreen.classList.remove('hidden');
         }
