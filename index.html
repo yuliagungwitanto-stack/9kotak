@@ -281,6 +281,7 @@
         let currentRoomId = null;
         let mySymbol = null; // 'X' (Server) atau 'O' (Client)
         let selectedIndex = null; // Indeks tanda yang sedang dipilih untuk digeser
+        let isSubmittingMove = false; // Pengunci klik ganda agar tidak menaruh lebih dari 3 tanda
         let unsubscribeRoom = null;
         let soundEnabled = true;
         let lastBoardSnapshot = '';
@@ -701,7 +702,7 @@
             }
 
             // Render 9 Kotak Papan
-            const isMyTurn = data.status === 'playing' && data.turn === mySymbol;
+            const isMyTurn = data.status === 'playing' && data.turn === mySymbol && !isSubmittingMove;
             const validTargets = (isMyTurn && !isPlacingPhase && selectedIndex !== null)
                 ? ADJACENT_CELLS[selectedIndex].filter(i => data.board[i] === '')
                 : [];
@@ -755,21 +756,21 @@
         }
 
         async function handleCellClick(index, currentData) {
-            if (!currentRoomId || currentData.status !== 'playing' || currentData.turn !== mySymbol) return;
+            if (!currentRoomId || currentData.status !== 'playing' || currentData.turn !== mySymbol || isSubmittingMove) return;
 
             const myPlacedCount = countPieces(currentData.board, mySymbol);
             const isPlacingPhase = myPlacedCount < 3;
 
-            // FASE 1: Menaruh 3 tanda awal
+            // FASE 1: Menaruh 3 tanda awal (Maksimal ketat 3 tanda untuk X maupun O)
             if (isPlacingPhase) {
-                if (currentData.board[index] !== '') return;
+                if (currentData.board[index] !== '' || myPlacedCount >= 3) return;
                 const newBoard = [...currentData.board];
                 newBoard[index] = mySymbol;
                 await commitBoardMove(newBoard, currentData);
                 return;
             }
 
-            // FASE 2: Menggeser tanda (3 tanda sudah di papan)
+            // FASE 2: Menggeser tanda (3 tanda sudah di papan - dilarang menambah tanda baru)
             if (currentData.board[index] === mySymbol) {
                 // Pilih atau batalkan pilihan tanda milik sendiri
                 selectedIndex = (selectedIndex === index) ? null : index;
@@ -795,6 +796,15 @@
         }
 
         async function commitBoardMove(newBoard, currentData) {
+            // Pengaman mutlak: pastikan masing-masing pemain (X dan O) tidak pernah lebih dari 3 tanda di papan
+            const countX = countPieces(newBoard, 'X');
+            const countO = countPieces(newBoard, 'O');
+            if (countX > 3 || countO > 3) {
+                showToast('Maksimal hanya 3 tanda per pemain!', 'error');
+                return;
+            }
+
+            isSubmittingMove = true;
             const result = checkWinner(newBoard);
             const nextTurn = mySymbol === 'X' ? 'O' : 'X';
             const updatedScores = { ...(currentData.scores || { X: 0, O: 0 }) };
@@ -818,6 +828,8 @@
             } catch (err) {
                 console.error('Move update error:', err);
                 showToast('Gagal mengirim langkah. Cek koneksi internet.', 'error');
+            } finally {
+                isSubmittingMove = false;
             }
         }
 
