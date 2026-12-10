@@ -94,9 +94,18 @@
              LAYAR 1: LOBBY PEMILIHAN SERVER / CLIENT
              ========================================== -->
         <section id="lobbyScreen" class="w-full bg-slate-800/75 backdrop-blur-md border border-slate-700/80 rounded-3xl p-5 sm:p-6 shadow-2xl">
-            <div class="text-center mb-5">
-                <h2 class="text-lg font-bold text-white">Pilih Peran HP Ini</h2>
-                <p class="text-xs text-slate-400 mt-1">Gunakan 1 HP sebagai Server dan 1 HP sebagai Client</p>
+            <div class="text-center mb-4">
+                <h2 class="text-lg font-bold text-white">Identitas & Peran HP Ini</h2>
+                <p class="text-xs text-slate-400 mt-1">Masukkan namamu lalu pilih peran Server atau Client</p>
+            </div>
+
+            <!-- Input Nama Pemain -->
+            <div class="mb-4">
+                <label for="playerNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                    Nama Pemain:
+                </label>
+                <input id="playerNameInput" type="text" maxlength="16" placeholder="Ketik namamu di sini..."
+                    class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-600 focus:border-cyan-400 focus:outline-none text-white font-semibold text-sm sm:text-base placeholder-slate-500">
             </div>
 
             <!-- Pilihan 1: HP 1 Sebagai Server -->
@@ -312,6 +321,7 @@
         const toastBox = document.getElementById('toastBox');
         const lobbyScreen = document.getElementById('lobbyScreen');
         const gameScreen = document.getElementById('gameScreen');
+        const playerNameInput = document.getElementById('playerNameInput');
         const createRoomBtn = document.getElementById('createRoomBtn');
         const openClientBtn = document.getElementById('openClientBtn');
         const clientJoinPanel = document.getElementById('clientJoinPanel');
@@ -456,6 +466,13 @@
 
         // HP 1: Klik "SEBAGAI SERVER" -> Buat Room ID & Langsung Masuk Arena Game
         createRoomBtn.addEventListener('click', async () => {
+            const serverName = playerNameInput.value.trim();
+            if (!serverName) {
+                showToast('Silakan masukkan nama pemain terlebih dahulu!', 'error');
+                playerNameInput.focus();
+                return;
+            }
+
             if (!currentUser) {
                 currentUser = { uid: getFallbackDeviceId() };
             }
@@ -477,7 +494,9 @@
                 const initialData = {
                     roomId: code,
                     playerX: currentUser.uid,
+                    playerXName: serverName,
                     playerO: null,
+                    playerOName: null,
                     board: ['', '', '', '', '', '', '', '', ''],
                     turn: 'X',
                     status: 'waiting',
@@ -506,6 +525,11 @@
 
         // HP 2: Klik "SEBAGAI CLIENT" -> Tampilkan Input Room ID
         openClientBtn.addEventListener('click', () => {
+            if (!playerNameInput.value.trim()) {
+                showToast('Masukkan namamu terlebih dahulu sebelum bergabung!', 'error');
+                playerNameInput.focus();
+                return;
+            }
             clientJoinPanel.classList.remove('hidden');
             roomCodeInput.focus();
         });
@@ -520,6 +544,13 @@
 
         // HP 2: Klik "Masuk" untuk bergabung ke Room ID Server
         joinRoomBtn.addEventListener('click', async () => {
+            const clientName = playerNameInput.value.trim();
+            if (!clientName) {
+                showToast('Silakan masukkan nama pemain terlebih dahulu!', 'error');
+                playerNameInput.focus();
+                return;
+            }
+
             const code = roomCodeInput.value.trim();
             if (code.length !== 4) {
                 showToast('Masukkan 4 digit angka Room ID dari HP Server!', 'error');
@@ -557,6 +588,7 @@
 
                 await withTimeout(updateDoc(roomRef, {
                     playerO: currentUser.uid,
+                    playerOName: clientName,
                     status: 'playing',
                     updatedAt: Date.now()
                 }), 8000);
@@ -634,8 +666,10 @@
             scoreX.textContent = data.scores?.X ?? 0;
             scoreO.textContent = data.scores?.O ?? 0;
 
-            labelPlayerX.textContent = data.playerX ? 'HP Server (X)' : 'Menunggu Server...';
-            labelPlayerO.textContent = data.playerO ? 'HP Client (O)' : 'Menunggu Client...';
+            const nameX = data.playerXName || 'HP Server';
+            const nameO = data.playerOName || 'Menunggu Client...';
+            labelPlayerX.textContent = data.playerX ? nameX : 'Menunggu Server...';
+            labelPlayerO.textContent = data.playerO ? nameO : 'Menunggu Client...';
 
             const placedX = countPieces(data.board, 'X');
             const placedO = countPieces(data.board, 'O');
@@ -667,6 +701,8 @@
 
             const myPlacedCount = countPieces(data.board, mySymbol);
             const isPlacingPhase = myPlacedCount < 3;
+            const myName = mySymbol === 'X' ? nameX : nameO;
+            const oppName = mySymbol === 'X' ? nameO : nameX;
 
             rematchBtn.classList.add('hidden');
             if (data.status === 'waiting') {
@@ -677,9 +713,9 @@
                 if (isMyTurn) {
                     if (isPlacingPhase) {
                         const sisa = 3 - myPlacedCount;
-                        turnBanner.textContent = `🎯 GILIRANMU (${mySymbol})! Taruh tanda (${sisa} tersisa)`;
+                        turnBanner.textContent = `🎯 GILIRAN ${myName.toUpperCase()} (${mySymbol})! Taruh tanda (${sisa} tersisa)`;
                     } else if (selectedIndex === null) {
-                        turnBanner.textContent = `👆 PILIH TANDA (${mySymbol}) milikmu untuk digeser!`;
+                        turnBanner.textContent = `👆 ${myName.toUpperCase()} (${mySymbol}), pilih tandamu untuk digeser!`;
                     } else {
                         turnBanner.textContent = `➡️ GESER KE KOTAK KOSONG yang menyala!`;
                     }
@@ -687,16 +723,16 @@
                 } else {
                     const oppPlaced = countPieces(data.board, data.turn);
                     const oppAction = oppPlaced < 3 ? 'menaruh tanda' : 'menggeser tanda';
-                    turnBanner.textContent = `⏳ Giliran Lawan (${data.turn}) sedang ${oppAction}...`;
+                    turnBanner.textContent = `⏳ Giliran ${oppName} (${data.turn}) sedang ${oppAction}...`;
                     turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-slate-800/90 border border-slate-700 text-slate-300 text-center font-bold text-sm sm:text-base mb-4';
                 }
             } else if (data.status === 'finished') {
                 rematchBtn.classList.remove('hidden');
                 if (data.winner === mySymbol) {
-                    turnBanner.textContent = '🏆 SELAMAT! KAMU MENANG (3 SEJAJAR)!';
+                    turnBanner.textContent = `🏆 SELAMAT ${myName.toUpperCase()}! KAMU MENANG (3 SEJAJAR)!`;
                     turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-amber-500/25 border border-amber-400 text-amber-300 text-center font-bold text-sm sm:text-base mb-4';
                 } else {
-                    turnBanner.textContent = `😢 LAWAN (${data.winner}) MENANG RONDE INI!`;
+                    turnBanner.textContent = `😢 ${oppName.toUpperCase()} (${data.winner}) MENANG RONDE INI!`;
                     turnBanner.className = 'w-full py-3 px-4 rounded-2xl bg-rose-500/20 border border-rose-500/50 text-rose-200 text-center font-bold text-sm sm:text-base mb-4';
                 }
             }
@@ -909,7 +945,8 @@
                 if (autoRoom && /^\d{4}$/.test(autoRoom)) {
                     clientJoinPanel.classList.remove('hidden');
                     roomCodeInput.value = autoRoom;
-                    joinRoomBtn.click();
+                    playerNameInput.focus();
+                    showToast(`Undangan Room ${autoRoom}! Masukkan namamu lalu tekan Masuk.`, 'info');
                 }
             } catch (err) {
                 console.error('Init error:', err);
