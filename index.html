@@ -123,8 +123,8 @@
 
         /* Papan 9 kotak proporsional memenuhi lebar HP */
         .board-wrapper {
-            width: min(88vw, 45dvh, 370px);
-            height: min(88vw, 45dvh, 370px);
+            width: min(86vw, 43dvh, 360px);
+            height: min(86vw, 43dvh, 360px);
             aspect-ratio: 1 / 1;
             margin-left: auto;
             margin-right: auto;
@@ -228,7 +228,7 @@
         <!-- ==========================================
              LAYAR 2: ARENA 9 KOTAK ESTETIK + CHAT
              ========================================== -->
-        <section id="gameScreen" class="hidden w-full flex-1 min-h-0 flex flex-col justify-between py-1">
+        <section id="gameScreen" class="hidden w-full flex-1 min-h-0 flex flex-col justify-evenly py-1">
             
             <!-- Bar Identitas Room & Aksi Cepat -->
             <div class="w-full shrink-0 glass-card rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2">
@@ -463,13 +463,6 @@
         document.addEventListener('fullscreenchange', updateFullscreenIcon);
         document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
 
-        // Otomatis masuk layar penuh pada sentuhan/klik pertama di layar HP
-        ['pointerdown', 'touchstart', 'click'].forEach((evt) => {
-            document.addEventListener(evt, () => {
-                if (!isFullscreenActive()) enterFullscreenMode();
-            }, { once: true, passive: true });
-        });
-
         const lobbyScreen = document.getElementById('lobbyScreen');
         const gameScreen = document.getElementById('gameScreen');
         const playerNameInput = document.getElementById('playerNameInput');
@@ -631,7 +624,6 @@
         // 4. PEMBUATAN & GABUNG RUANGAN
         // ==========================================
         createRoomBtn.addEventListener('click', async () => {
-            enterFullscreenMode();
             const nameVal = playerNameInput.value.trim();
             if (!nameVal) {
                 showToast('Isi nama pemain terlebih dahulu!', 'error');
@@ -686,13 +678,11 @@
         });
 
         openClientBtn.addEventListener('click', () => {
-            enterFullscreenMode();
             clientJoinPanel.classList.remove('hidden');
             roomCodeInput.focus();
         });
 
         joinRoomBtn.addEventListener('click', async () => {
-            enterFullscreenMode();
             const nameVal = playerNameInput.value.trim();
             if (!nameVal) {
                 showToast('Isi nama pemain terlebih dahulu!', 'error');
@@ -1212,7 +1202,6 @@
         // 9. AUTO-RESUME SESI & LINK UNDANGAN URL
         // ==========================================
         async function initApp() {
-            enterFullscreenMode();
             await ensureUserReady();
 
             try {
