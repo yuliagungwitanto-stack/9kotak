@@ -247,8 +247,9 @@
     <!-- Firebase & Logika Game Multiplayer -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // 1. KONFIGURASI FIREBASE & INISIALISASI
@@ -265,8 +266,23 @@
 
         const appId = 'kebek-9-kotak-live';
         const app = initializeApp(firebaseConfig);
+        let analytics = null;
+        try { analytics = getAnalytics(app); } catch (e) {}
         const auth = getAuth(app);
-        const db = getFirestore(app);
+        // Gunakan long polling otomatis agar koneksi HP tidak macet pada jaringan seluler/firewall
+        const db = initializeFirestore(app, {
+            experimentalAutoDetectLongPolling: true
+        });
+
+        // Helper batas waktu agar proses tidak menggantung tanpa kabar
+        function withTimeout(promise, ms = 8000) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('TIMEOUT_FIRESTORE')), ms)
+                )
+            ]);
+        }
 
         // ==========================================
         // 2. STATE APLIKASI & REFERENSI ELEMEN DOM
@@ -414,7 +430,7 @@
                 const roomId = Math.floor(1000 + Math.random() * 9000).toString();
                 const roomRef = getRoomDocRef(roomId);
 
-                await setDoc(roomRef, {
+                await withTimeout(setDoc(roomRef, {
                     roomId: roomId,
                     playerX: currentUser.uid,
                     playerO: null,
@@ -426,15 +442,17 @@
                     scoreX: 0,
                     scoreO: 0,
                     updatedAt: Date.now()
-                });
+                }), 8000);
 
                 mySymbol = 'X';
                 enterRoom(roomId);
                 showToast(`Room ${roomId} aktif! Masukkan kode ini di HP Client.`, '📡');
             } catch (err) {
                 console.error('Create room error:', err);
-                if (err.code === 'permission-denied') {
-                    showToast('Izin ditolak! Pastikan Firestore dalam Test Mode.', '🚫');
+                if (err.message === 'TIMEOUT_FIRESTORE') {
+                    showToast('Database Firestore belum aktif! Buat database di Firebase Console (Test Mode).', '⚠️');
+                } else if (err.code === 'permission-denied') {
+                    showToast('Izin ditolak! Ubah Rules Firestore menjadi Test Mode (allow read, write: if true).', '🚫');
                 } else {
                     showToast('Gagal membuat room: ' + err.message, '⚠️');
                 }
@@ -477,7 +495,7 @@
                 }
 
                 const roomRef = getRoomDocRef(code);
-                const snap = await getDoc(roomRef);
+                const snap = await withTimeout(getDoc(roomRef), 8000);
 
                 if (!snap.exists()) {
                     showToast(`Room ${code} tidak ditemukan! Periksa angka di HP Server.`, '❌');
@@ -488,11 +506,11 @@
                 if (data.playerX === currentUser.uid) {
                     mySymbol = 'X';
                 } else if (!data.playerO || data.playerO === currentUser.uid) {
-                    await updateDoc(roomRef, {
+                    await withTimeout(updateDoc(roomRef, {
                         playerO: currentUser.uid,
                         status: data.status === 'waiting' ? 'playing' : data.status,
                         updatedAt: Date.now()
-                    });
+                    }), 8000);
                     mySymbol = 'O';
                 } else {
                     showToast('Ruangan sudah penuh oleh 2 pemain!', '🚫');
@@ -503,7 +521,11 @@
                 showToast(`Berhasil terhubung ke Server ${code}!`, '✅');
             } catch (err) {
                 console.error('Join error:', err);
-                showToast('Gagal bergabung: ' + err.message, '⚠️');
+                if (err.message === 'TIMEOUT_FIRESTORE') {
+                    showToast('Koneksi lambat / Firestore belum dibuat di Firebase Console.', '⚠️');
+                } else {
+                    showToast('Gagal bergabung: ' + err.message, '⚠️');
+                }
             } finally {
                 joinRoomBtn.disabled = false;
                 joinRoomBtn.textContent = 'Masuk';
