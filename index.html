@@ -89,6 +89,27 @@
             transform: scale(0.93);
         }
 
+        /* Sentuhan 3 Dimensi pada Bidak X dan O */
+        .piece-3d-x {
+            background: linear-gradient(145deg, #a5f3fc 0%, #22d3ee 45%, #0284c7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 3px 0 #0e7490)
+                    drop-shadow(0 6px 0 #164e63)
+                    drop-shadow(0 10px 14px rgba(6, 182, 212, 0.5));
+            transform: translateY(-2px);
+        }
+
+        .piece-3d-o {
+            background: linear-gradient(145deg, #fecdd3 0%, #fb7185 45%, #e11d48 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 3px 0 #be123c)
+                    drop-shadow(0 6px 0 #881337)
+                    drop-shadow(0 10px 14px rgba(244, 63, 94, 0.5));
+            transform: translateY(-2px);
+        }
+
         /* Container utama otomatis menyesuaikan semua layar HP */
         .app-shell {
             width: 100%;
@@ -828,7 +849,7 @@
                 const isSelected = selectedIndex === i;
                 const isTarget = validTargets.includes(i);
 
-                let baseClasses = 'cell-box w-full h-full rounded-2xl border-2 flex items-center justify-center font-game text-4xl sm:text-5xl font-bold cursor-pointer ';
+                let baseClasses = 'cell-box w-full h-full rounded-2xl border-2 flex items-center justify-center font-game text-5xl sm:text-6xl font-bold cursor-pointer ';
                 if (isWin) {
                     baseClasses += 'win-cell ';
                 } else if (isSelected) {
@@ -836,18 +857,18 @@
                 } else if (isTarget) {
                     baseClasses += 'bg-emerald-500/15 border-emerald-400/80 hover:bg-emerald-500/25 ';
                 } else if (cellVal === 'X') {
-                    baseClasses += 'bg-slate-900/95 border-cyan-500/35 ';
+                    baseClasses += 'bg-gradient-to-b from-slate-800/95 to-slate-950/95 border-cyan-400/45 shadow-[inset_0_2px_4px_rgba(34,211,238,0.18),0_6px_12px_rgba(0,0,0,0.5)] ';
                 } else if (cellVal === 'O') {
-                    baseClasses += 'bg-slate-900/95 border-rose-500/35 ';
+                    baseClasses += 'bg-gradient-to-b from-slate-800/95 to-slate-950/95 border-rose-400/45 shadow-[inset_0_2px_4px_rgba(251,113,133,0.18),0_6px_12px_rgba(0,0,0,0.5)] ';
                 } else {
                     baseClasses += 'bg-slate-900/85 border-slate-700/80 hover:border-slate-500 ';
                 }
                 btn.className = baseClasses;
 
                 if (cellVal === 'X') {
-                    btn.innerHTML = `<span class="text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.5)] ${boardChanged ? 'symbol-pop' : ''}">X</span>`;
+                    btn.innerHTML = `<span class="piece-3d-x select-none leading-none ${boardChanged ? 'symbol-pop' : ''}">X</span>`;
                 } else if (cellVal === 'O') {
-                    btn.innerHTML = `<span class="text-rose-400 drop-shadow-[0_0_12px_rgba(251,113,133,0.5)] ${boardChanged ? 'symbol-pop' : ''}">O</span>`;
+                    btn.innerHTML = `<span class="piece-3d-o select-none leading-none ${boardChanged ? 'symbol-pop' : ''}">O</span>`;
                 } else if (isTarget) {
                     btn.innerHTML = `<span class="w-4 h-4 rounded-full bg-emerald-400/90 shadow-[0_0_12px_#34d399] animate-ping"></span>`;
                 }
