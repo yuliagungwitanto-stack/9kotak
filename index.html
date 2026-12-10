@@ -239,10 +239,40 @@
             </div>
 
             <!-- Tombol Kontrol Bawah -->
-            <div class="w-full flex gap-3">
+            <div class="w-full flex gap-3 mb-3">
                 <button id="rematchBtn" class="hidden btn-arcade flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-base cursor-pointer">
                     🔄 Main Lagi (Ronde Berikutnya)
                 </button>
+            </div>
+
+            <!-- ==========================================
+                 KOLOM LIVE CHAT DENGAN LAWAN MAIN
+                 ========================================== -->
+            <div class="w-full bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                        💬 Chat Lawan Main
+                    </span>
+                    <div class="flex gap-1">
+                        <button type="button" data-quick="Halo! 👋" class="quick-chat-btn px-2 py-0.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-[11px] text-slate-200 cursor-pointer">👋 Halo</button>
+                        <button type="button" data-quick="Mantap! 🔥" class="quick-chat-btn px-2 py-0.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-[11px] text-slate-200 cursor-pointer">🔥 Mantap</button>
+                        <button type="button" data-quick="Waduh! 😅" class="quick-chat-btn px-2 py-0.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-[11px] text-slate-200 cursor-pointer">😅 Waduh</button>
+                    </div>
+                </div>
+
+                <!-- Daftar Pesan Chat -->
+                <div id="chatMessagesBox" class="h-28 overflow-y-auto bg-slate-950/80 border border-slate-700/70 rounded-xl p-2.5 mb-2 flex flex-col gap-1.5 text-xs">
+                    <p class="text-slate-500 text-center my-auto italic">Belum ada pesan. Sapa lawan mainmu!</p>
+                </div>
+
+                <!-- Input Kirim Pesan -->
+                <form id="chatForm" class="flex gap-2">
+                    <input id="chatInput" type="text" maxlength="100" placeholder="Ketik pesan ke lawan..."
+                        class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 focus:border-cyan-400 focus:outline-none text-white text-xs sm:text-sm placeholder-slate-500">
+                    <button type="submit" id="sendChatBtn" class="btn-arcade px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
+                        Kirim
+                    </button>
+                </form>
             </div>
         </section>
 
@@ -259,7 +289,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // 1. KONFIGURASI FIREBASE & INISIALISASI
@@ -297,6 +327,8 @@
         let unsubscribeRoom = null;
         let soundEnabled = true;
         let lastBoardSnapshot = '';
+        let lastChatCount = 0;
+        let currentRoomData = null;
 
         // Pola 8 Kombinasi Kemenangan (3 Sejajar)
         const WIN_LINES = [
@@ -353,6 +385,10 @@
         const soundToggleBtn = document.getElementById('soundToggleBtn');
         const soundIcon = document.getElementById('soundIcon');
         const soundText = document.getElementById('soundText');
+        const chatMessagesBox = document.getElementById('chatMessagesBox');
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const sendChatBtn = document.getElementById('sendChatBtn');
 
         // ==========================================
         // 2. EFEK SUARA (TONE.JS) & NOTIFIKASI TOAST
@@ -518,6 +554,7 @@
                     winLine: [],
                     scores: { X: 0, O: 0 },
                     starter: 'X',
+                    messages: [],
                     updatedAt: Date.now()
                 };
 
@@ -654,6 +691,7 @@
             mySymbol = symbol;
             selectedIndex = null;
             lastBoardSnapshot = '';
+            lastChatCount = 0;
             saveActiveSession(roomId, symbol, myCustomPlayerId);
 
             lobbyScreen.classList.add('hidden');
@@ -702,6 +740,7 @@
         }
 
         function renderGameState(data) {
+            currentRoomData = data;
             scoreX.textContent = data.scores?.X ?? 0;
             scoreO.textContent = data.scores?.O ?? 0;
 
@@ -830,7 +869,95 @@
 
                 boardGrid.appendChild(btn);
             });
+
+            // Render Pesan Chat Real-Time
+            renderChatMessages(Array.isArray(data.messages) ? data.messages : []);
         }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderChatMessages(messages) {
+            if (!messages || messages.length === 0) {
+                chatMessagesBox.innerHTML = '<p class="text-slate-500 text-center my-auto italic">Belum ada pesan. Sapa lawan mainmu!</p>';
+                lastChatCount = 0;
+                return;
+            }
+
+            // Bunyikan nada lembut jika ada pesan baru dari lawan
+            if (messages.length > lastChatCount) {
+                const newest = messages[messages.length - 1];
+                if (lastChatCount > 0 && newest && newest.sender !== mySymbol) {
+                    playSound('select');
+                }
+            }
+            lastChatCount = messages.length;
+
+            chatMessagesBox.innerHTML = messages.map((msg) => {
+                const isMe = msg.sender === mySymbol;
+                const badgeColor = msg.sender === 'X' ? 'text-cyan-300' : 'text-rose-300';
+                const bubbleAlign = isMe ? 'self-end bg-cyan-500/20 border-cyan-500/40 text-right' : 'self-start bg-slate-800 border-slate-700 text-left';
+                const senderLabel = isMe ? 'Kamu' : escapeHtml(msg.name || (msg.sender === 'X' ? 'Server' : 'Client'));
+
+                return `
+                    <div class="max-w-[85%] px-2.5 py-1.5 rounded-xl border ${bubbleAlign}">
+                        <div class="text-[10px] font-bold ${badgeColor} mb-0.5">${senderLabel} (${msg.sender})</div>
+                        <div class="text-slate-100 break-words leading-snug">${escapeHtml(msg.text)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            chatMessagesBox.scrollTop = chatMessagesBox.scrollHeight;
+        }
+
+        async function sendChatMessage(rawText) {
+            const text = rawText.trim();
+            if (!text || !currentRoomId || !mySymbol) return;
+
+            const myName = mySymbol === 'X'
+                ? (currentRoomData?.playerXName || playerNameInput.value.trim() || 'Server')
+                : (currentRoomData?.playerOName || playerNameInput.value.trim() || 'Client');
+
+            const newMsg = {
+                id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                sender: mySymbol,
+                name: myName,
+                text: text.slice(0, 100),
+                ts: Date.now()
+            };
+
+            chatInput.value = '';
+            sendChatBtn.disabled = true;
+
+            try {
+                await updateDoc(getRoomDocRef(currentRoomId), {
+                    messages: arrayUnion(newMsg),
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error('Chat send error:', err);
+                showToast('Gagal mengirim pesan chat.', 'error');
+            } finally {
+                sendChatBtn.disabled = false;
+            }
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await sendChatMessage(chatInput.value);
+        });
+
+        document.querySelectorAll('.quick-chat-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const msg = btn.getAttribute('data-quick');
+                if (msg) await sendChatMessage(msg);
+            });
+        });
 
         async function handleCellClick(index, currentData) {
             if (!currentRoomId || currentData.status !== 'playing' || currentData.turn !== mySymbol || isSubmittingMove) return;
