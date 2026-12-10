@@ -68,28 +68,34 @@
         .cell-box:active:not(:disabled) {
             transform: scale(0.94);
         }
-        /* Bingkai Utama Rasio 9:16 Presisi untuk HP & Layar Lebar */
+        /* Bingkai Utama: Penuh di HP (tanpa celah kosong atas/bawah), Rasio 9:16 di layar lebar */
         .phone-frame-9-16 {
-            width: min(100vw, calc(100dvh * 9 / 16));
-            height: min(100dvh, calc(100vw * 16 / 9));
+            width: 100%;
+            height: 100dvh;
             max-width: 430px;
-            max-height: 920px;
-            aspect-ratio: 9 / 16;
         }
-        /* Ukuran papan 9 kotak besar menyesuaikan lebar layar HP */
+        @media (min-width: 640px) {
+            .phone-frame-9-16 {
+                width: min(100vw, calc(100dvh * 9 / 16));
+                height: min(100dvh, calc(100vw * 16 / 9));
+                max-height: 920px;
+                aspect-ratio: 9 / 16;
+            }
+        }
+        /* Ukuran papan 9 kotak besar menyesuaikan ruang tengah tanpa mendesak kolom chat */
         .board-wrapper {
             width: 100%;
-            max-width: min(94%, 360px);
+            max-width: min(92%, 44dvh, 340px);
             aspect-ratio: 1 / 1;
             margin-left: auto;
             margin-right: auto;
         }
     </style>
 </head>
-<body class="h-[100dvh] w-screen bg-slate-950 flex items-center justify-center overflow-hidden p-0 sm:p-2">
+<body class="h-[100dvh] w-screen bg-slate-950 flex items-start sm:items-center justify-center overflow-hidden p-0 sm:p-2">
 
-    <!-- Container Utama Rasio 9:16 -->
-    <main class="phone-frame-9-16 bg-gradient-to-b from-slate-800/95 via-slate-900 to-slate-950 sm:rounded-[2rem] sm:border sm:border-slate-700/80 sm:shadow-2xl px-3.5 py-2.5 flex flex-col justify-between overflow-y-auto overflow-x-hidden">
+    <!-- Container Utama Penuh di HP & Rasio 9:16 di Layar Lebar -->
+    <main class="phone-frame-9-16 bg-gradient-to-b from-slate-800/95 via-slate-900 to-slate-950 sm:rounded-[2rem] sm:border sm:border-slate-700/80 sm:shadow-2xl px-3.5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-y-auto overflow-x-hidden">
         
         <!-- Header Judul Aplikasi Ringkas -->
         <header class="text-center w-full shrink-0">
