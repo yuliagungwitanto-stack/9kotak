@@ -68,20 +68,28 @@
         .cell-box:active:not(:disabled) {
             transform: scale(0.94);
         }
-        /* Ukuran papan 9 kotak proporsional khusus layar HP agar tidak pernah tumpang tindih */
+        /* Bingkai Utama Rasio 9:16 Presisi untuk HP & Layar Lebar */
+        .phone-frame-9-16 {
+            width: min(100vw, calc(100dvh * 9 / 16));
+            height: min(100dvh, calc(100vw * 16 / 9));
+            max-width: 430px;
+            max-height: 920px;
+            aspect-ratio: 9 / 16;
+        }
+        /* Ukuran papan 9 kotak besar menyesuaikan lebar layar HP */
         .board-wrapper {
             width: 100%;
-            max-width: min(76vw, 270px);
+            max-width: min(94%, 360px);
             aspect-ratio: 1 / 1;
             margin-left: auto;
             margin-right: auto;
         }
     </style>
 </head>
-<body class="min-h-[100dvh] w-full flex flex-col items-center justify-between px-3 py-2.5 overflow-x-hidden overflow-y-auto">
+<body class="h-[100dvh] w-screen bg-slate-950 flex items-center justify-center overflow-hidden p-0 sm:p-2">
 
-    <!-- Container Utama Khusus Layar HP -->
-    <main class="w-full max-w-[380px] mx-auto my-auto flex flex-col gap-2.5">
+    <!-- Container Utama Rasio 9:16 -->
+    <main class="phone-frame-9-16 bg-gradient-to-b from-slate-800/95 via-slate-900 to-slate-950 sm:rounded-[2rem] sm:border sm:border-slate-700/80 sm:shadow-2xl px-3.5 py-2.5 flex flex-col justify-between overflow-y-auto overflow-x-hidden">
         
         <!-- Header Judul Aplikasi Ringkas -->
         <header class="text-center w-full shrink-0">
@@ -107,7 +115,10 @@
         <!-- ==========================================
              LAYAR 1: LOBBY PEMILIHAN SERVER / CLIENT
              ========================================== -->
-        <section id="lobbyScreen" class="w-full shrink-0 bg-slate-800/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-4 shadow-2xl">
+        <section id="lobbyScreen" class="w-full my-auto shrink-0 bg-slate-800/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-4 shadow-2xl">
+            <div class="text-center mb-3">
+                <h2 class="text-base font-bold text-white">Pilih Peran HP Ini</h2>
+                <p class="text-[11px] text-slate-400">Isi nama, lalu pilih Server (HP 1) atau Client (HP 2)</p>
             </div>
 
             <!-- Input Nama Pemain -->
@@ -167,7 +178,7 @@
         <!-- ==========================================
              LAYAR 2: ARENA 9 KOTAK + CHAT TIPIS RAPI
              ========================================== -->
-        <section id="gameScreen" class="hidden w-full flex flex-col gap-2.5">
+        <section id="gameScreen" class="hidden w-full flex-1 min-h-0 flex flex-col justify-between gap-1.5">
             
             <!-- Bar Atas: Room ID & Tombol Undang / Keluar -->
             <div class="w-full shrink-0 bg-slate-800/90 border border-slate-700/80 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shadow">
@@ -237,10 +248,10 @@
                 Menunggu HP Client bergabung...
             </div>
 
-            <!-- PAPAN PERMAINAN 9 KOTAK (3x3) PROPORTIONAL HP -->
-            <div class="w-full shrink-0 py-1 flex items-center justify-center">
-                <div class="board-wrapper bg-slate-800/90 p-2 rounded-2xl border border-slate-700/90 shadow-xl">
-                    <div id="boardGrid" class="grid grid-cols-3 grid-rows-3 gap-1.5 w-full h-full">
+            <!-- PAPAN PERMAINAN 9 KOTAK (3x3) LEBAR MENDEKATI LAYAR HP -->
+            <div class="w-full flex-1 min-h-0 flex items-center justify-center py-0.5">
+                <div class="board-wrapper bg-slate-800/90 p-2.5 rounded-2xl border border-slate-700/90 shadow-xl">
+                    <div id="boardGrid" class="grid grid-cols-3 grid-rows-3 gap-2 w-full h-full">
                         <!-- 9 Kotak di-render otomatis oleh JavaScript -->
                     </div>
                 </div>
@@ -255,8 +266,8 @@
                  KOLOM CHAT TIPIS MINIMALIS DI BAWAH 9 KOTAK
                  ========================================== -->
             <div class="w-full shrink-0 bg-slate-900/95 border border-slate-700/90 rounded-xl px-2.5 py-1.5 shadow-lg">
-                <!-- Baris Pesan Terakhir (1 Baris Tipis) -->
-                <div id="chatMessagesBox" class="w-full min-h-[18px] overflow-hidden flex items-center text-[11px] text-slate-300 mb-1 px-0.5">
+                <!-- Area Maksimal 3 Baris Chat Terbaru (Otomatis Hilang) -->
+                <div id="chatMessagesBox" class="w-full max-h-[54px] overflow-hidden flex flex-col justify-end gap-0.5 text-[11px] leading-[16px] text-slate-300 mb-1.5 px-0.5">
                     <span class="text-slate-500 italic truncate">💬 Belum ada chat • Sapa lawanmu di bawah</span>
                 </div>
 
@@ -311,26 +322,21 @@
 
         // State Aplikasi
         let currentUser = null;
-        let myCustomPlayerId = null; // ID unik pribadi pemain (contoh: SRV-4821 / CLT-9104)
+        let myCustomPlayerId = null;
         let currentRoomId = null;
-        let mySymbol = null; // 'X' (Server) atau 'O' (Client)
-        let selectedIndex = null; // Indeks tanda yang sedang dipilih untuk digeser
-        let isSubmittingMove = false; // Pengunci klik ganda agar tidak menaruh lebih dari 3 tanda
+        let mySymbol = null;
+        let selectedIndex = null;
+        let isSubmittingMove = false;
         let unsubscribeRoom = null;
         let soundEnabled = true;
         let lastBoardSnapshot = '';
         let lastChatCount = 0;
         let currentRoomData = null;
+        let chatAutoHideTimer = null;
+        const CHAT_AUTO_HIDE_MS = 12000; // Pesan hilang otomatis setelah 12 detik
 
-        // Pola 8 Kombinasi Kemenangan (3 Sejajar)
-        const WIN_LINES = [
-            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Horizontal
-            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Vertikal
-            [0, 4, 8], [2, 4, 6]             // Diagonal
-        ];
-
-        // Garis perpindahan (peta keterhubungan 9 kotak Catur Jawa / Three Men's Morris)
-        const ADJACENT_CELLS = {
+        // Peta Langkah Geser Sah (Garis lurus & diagonal papan 3x3)
+        const ADJACENCY = {
             0: [1, 3, 4],
             1: [0, 2, 4],
             2: [1, 4, 5],
@@ -342,10 +348,21 @@
             8: [4, 5, 7]
         };
 
-        // Elemen DOM
+        // Kombinasi 3 sejajar untuk menang
+        const WIN_LINES = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Mendatar
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Menurun
+            [0, 4, 8], [2, 4, 6]             // Diagonal
+        ];
+
+        // Referensi Elemen DOM
         const connectionDot = document.getElementById('connectionDot');
         const connectionStatus = document.getElementById('connectionStatus');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundText = document.getElementById('soundText');
         const toastBox = document.getElementById('toastBox');
+
         const lobbyScreen = document.getElementById('lobbyScreen');
         const gameScreen = document.getElementById('gameScreen');
         const playerNameInput = document.getElementById('playerNameInput');
@@ -354,137 +371,327 @@
         const clientJoinPanel = document.getElementById('clientJoinPanel');
         const roomCodeInput = document.getElementById('roomCodeInput');
         const joinRoomBtn = document.getElementById('joinRoomBtn');
+
         const roleBadge = document.getElementById('roleBadge');
         const displayRoomCode = document.getElementById('displayRoomCode');
         const copyCodeBtn = document.getElementById('copyCodeBtn');
         const shareLinkBtn = document.getElementById('shareLinkBtn');
         const leaveRoomBtn = document.getElementById('leaveRoomBtn');
-        const boardGrid = document.getElementById('boardGrid');
-        const turnBanner = document.getElementById('turnBanner');
-        const rematchBtn = document.getElementById('rematchBtn');
+
         const cardPlayerX = document.getElementById('cardPlayerX');
         const cardPlayerO = document.getElementById('cardPlayerO');
         const labelPlayerX = document.getElementById('labelPlayerX');
         const labelPlayerO = document.getElementById('labelPlayerO');
         const idPlayerX = document.getElementById('idPlayerX');
         const idPlayerO = document.getElementById('idPlayerO');
-        const scoreX = document.getElementById('scoreX');
-        const scoreO = document.getElementById('scoreO');
-        const piecesX = document.getElementById('piecesX');
-        const piecesO = document.getElementById('piecesO');
         const badgeYouX = document.getElementById('badgeYouX');
         const badgeYouO = document.getElementById('badgeYouO');
-        const soundToggleBtn = document.getElementById('soundToggleBtn');
-        const soundIcon = document.getElementById('soundIcon');
-        const soundText = document.getElementById('soundText');
+        const piecesX = document.getElementById('piecesX');
+        const piecesO = document.getElementById('piecesO');
+        const scoreX = document.getElementById('scoreX');
+        const scoreO = document.getElementById('scoreO');
+
+        const turnBanner = document.getElementById('turnBanner');
+        const boardGrid = document.getElementById('boardGrid');
+        const rematchBtn = document.getElementById('rematchBtn');
+
         const chatMessagesBox = document.getElementById('chatMessagesBox');
         const chatForm = document.getElementById('chatForm');
         const chatInput = document.getElementById('chatInput');
         const sendChatBtn = document.getElementById('sendChatBtn');
 
         // ==========================================
-        // 2. EFEK SUARA (TONE.JS) & NOTIFIKASI TOAST
+        // 2. UTILITAS NOTIFIKASI, ID, SESI & AUDIO
         // ==========================================
-        function playSound(type) {
-            if (!soundEnabled || typeof Tone === 'undefined') return;
-            try {
-                if (Tone.context.state !== 'running') {
-                    Tone.start();
-                }
-                const synth = new Tone.Synth().toDestination();
-                if (type === 'X') {
-                    synth.triggerAttackRelease('C5', '16n');
-                } else if (type === 'O') {
-                    synth.triggerAttackRelease('E5', '16n');
-                } else if (type === 'select') {
-                    synth.triggerAttackRelease('G4', '32n');
-                } else if (type === 'win') {
-                    const now = Tone.now();
-                    synth.triggerAttackRelease('C5', '16n', now);
-                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
-                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
-                    synth.triggerAttackRelease('C6', '8n', now + 0.3);
-                }
-            } catch (e) {
-                // Abaikan jika audio dibatasi browser
-            }
-        }
-
         let toastTimer = null;
-        function showToast(message, type = 'info') {
-            if (toastTimer) clearTimeout(toastTimer);
-            toastBox.textContent = message;
-            toastBox.className = 'w-full px-3 py-1.5 rounded-xl text-[11px] font-medium text-center transition-all duration-300 border';
-            
-            if (type === 'error') {
-                toastBox.classList.add('bg-rose-500/20', 'border-rose-500/50', 'text-rose-200');
-            } else if (type === 'success') {
+        function showToast(msg, type = 'info') {
+            toastBox.textContent = msg;
+            toastBox.classList.remove(
+                'hidden',
+                'bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-200',
+                'bg-rose-500/20', 'border-rose-500/50', 'text-rose-200',
+                'bg-cyan-500/20', 'border-cyan-500/50', 'text-cyan-200'
+            );
+            if (type === 'success') {
                 toastBox.classList.add('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-200');
+            } else if (type === 'error') {
+                toastBox.classList.add('bg-rose-500/20', 'border-rose-500/50', 'text-rose-200');
             } else {
                 toastBox.classList.add('bg-cyan-500/20', 'border-cyan-500/50', 'text-cyan-200');
             }
-            toastBox.classList.remove('hidden');
-
-            toastTimer = setTimeout(() => {
-                toastBox.classList.add('hidden');
-            }, 4000);
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 4500);
         }
 
-        soundToggleBtn.addEventListener('click', () => {
-            soundEnabled = !soundEnabled;
-            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
-            soundText.textContent = soundEnabled ? 'Suara Aktif' : 'Suara Mati';
-        });
-
-        // ==========================================
-        // 3. AUTENTIKASI FIREBASE (DENGAN FALLBACK ID)
-        // ==========================================
-        function getFallbackDeviceId() {
-            try {
-                let devId = localStorage.getItem('kebek_device_id');
-                if (!devId) {
-                    devId = 'player_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
-                    localStorage.setItem('kebek_device_id', devId);
-                }
-                return devId;
-            } catch (e) {
-                return 'player_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now();
-            }
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = String(text || '');
+            return div.innerHTML;
         }
 
-        async function authenticateUser() {
-            currentUser = { uid: getFallbackDeviceId() };
-
-            onAuthStateChanged(auth, (user) => {
-                if (user) {
-                    currentUser = user;
-                }
-                connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                connectionStatus.textContent = 'SERVER SIAP • ONLINE';
-            });
-
-            try {
-                await signInAnonymously(auth);
-            } catch (error) {
-                connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                connectionStatus.textContent = 'SERVER SIAP • MODE LANGSUNG';
-            }
-        }
-
-        // ==========================================
-        // 4. LOGIKA SERVER (HP 1) & CLIENT (HP 2)
-        // ==========================================
-        function getRoomDocRef(roomId) {
-            return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+        function generateCustomPlayerId(rolePrefix) {
+            const randNum = Math.floor(1000 + Math.random() * 9000);
+            return `${rolePrefix}-${randNum}`;
         }
 
         function generateRoomCode() {
             return Math.floor(1000 + Math.random() * 9000).toString();
         }
 
-        function generatePlayerId(rolePrefix) {
-            const randNum = Math.floor(1000 + Math.random() * 9000);
-            return `${rolePrefix}-${randNum}`;
+        function saveActiveSession(roomId, symbol, playerName, customId) {
+            try {
+                sessionStorage.setItem('kebek_active_session', JSON.stringify({
+                    roomId, symbol, playerName, customId, savedAt: Date.now()
+                }));
+                const url = new URL(window.location.href);
+                url.searchParams.set('room', roomId);
+                url.searchParams.set('role', symbol);
+                window.history.replaceState({}, '', url);
+            } catch (_) {}
+        }
+
+        function clearActiveSession() {
+            try {
+                sessionStorage.removeItem('kebek_active_session');
+                const url = new URL(window.location.href);
+                url.searchParams.delete('room');
+                url.searchParams.delete('role');
+                window.history.replaceState({}, '', url);
+            } catch (_) {}
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.1 }
+                }).toDestination();
+                if (type === 'place') synth.triggerAttackRelease('C5', '16n');
+                else if (type === 'select') synth.triggerAttackRelease('E5', '32n');
+                else if (type === 'move') synth.triggerAttackRelease('G5', '16n');
+                else if (type === 'win') {
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 100);
+                    setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 200);
+                }
+            } catch (_) {}
+        }
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+            soundText.textContent = soundEnabled ? 'Suara' : 'Bisu';
+        });
+
+        // ==========================================
+        // 3. OTENTIKASI PERANGKAT & REF FIRESTORE
+        // ==========================================
+        function getFallbackUser() {
+            let localUid = sessionStorage.getItem('kebek_local_uid');
+            if (!localUid) {
+                localUid = 'usr_' + Math.random().toString(36).substring(2, 11);
+                sessionStorage.setItem('kebek_local_uid', localUid);
+            }
+            return { uid: localUid };
+        }
+
+        async function ensureUserReady() {
+            if (currentUser && currentUser.uid) return currentUser;
+            try {
+                const cred = await withTimeout(signInAnonymously(auth), 4000);
+                currentUser = cred.user;
+            } catch (_) {
+                currentUser = getFallbackUser();
+            }
+            connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            connectionStatus.textContent = 'ONLINE';
+            return currentUser;
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                connectionStatus.textContent = 'ONLINE';
+            }
+        });
+
+        function getRoomDocRef(roomId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+        }
+
+        // ==========================================
+        // 4. LOGIKA PEMBUATAN & GABUNG RUANGAN
+        // ==========================================
+        createRoomBtn.addEventListener('click', async () => {
+            const nameVal = playerNameInput.value.trim();
+            if (!nameVal) {
+                showToast('Isi nama pemain terlebih dahulu sebelum membuat Server!', 'error');
+                playerNameInput.focus();
+                return;
+            }
+
+            createRoomBtn.disabled = true;
+            const originalHTML = createRoomBtn.innerHTML;
+            createRoomBtn.innerHTML = '<span>⏳ Membuat Ruangan...</span>';
+
+            try {
+                const user = await ensureUserReady();
+                const roomId = generateRoomCode();
+                const serverCustomId = generateCustomPlayerId('SRV');
+                const roomRef = getRoomDocRef(roomId);
+
+                const initialData = {
+                    roomId: roomId,
+                    hostUid: user.uid,
+                    hostName: nameVal,
+                    hostCustomId: serverCustomId,
+                    clientUid: null,
+                    clientName: null,
+                    clientCustomId: null,
+                    board: Array(9).fill(''),
+                    turn: 'X',
+                    status: 'waiting',
+                    winner: null,
+                    winLine: [],
+                    scores: { X: 0, O: 0 },
+                    messages: [],
+                    updatedAt: Date.now()
+                };
+
+                await withTimeout(setDoc(roomRef, initialData), 8000);
+
+                mySymbol = 'X';
+                myCustomPlayerId = serverCustomId;
+                currentRoomId = roomId;
+                selectedIndex = null;
+                saveActiveSession(roomId, 'X', nameVal, serverCustomId);
+                enterGameArena(roomId, 'X', initialData);
+                showToast(`ID Server kamu: ${serverCustomId} • Room: ${roomId}`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membuat ruangan. Periksa koneksi internet Anda.', 'error');
+            } finally {
+                createRoomBtn.disabled = false;
+                createRoomBtn.innerHTML = originalHTML;
+            }
+        });
+
+        openClientBtn.addEventListener('click', () => {
+            clientJoinPanel.classList.remove('hidden');
+            roomCodeInput.focus();
+        });
+
+        joinRoomBtn.addEventListener('click', async () => {
+            const nameVal = playerNameInput.value.trim();
+            if (!nameVal) {
+                showToast('Isi nama pemain terlebih dahulu sebelum masuk!', 'error');
+                playerNameInput.focus();
+                return;
+            }
+
+            const code = roomCodeInput.value.trim();
+            if (!/^\d{4}$/.test(code)) {
+                showToast('Masukkan 4 digit angka Room ID dari HP Server!', 'error');
+                roomCodeInput.focus();
+                return;
+            }
+
+            joinRoomBtn.disabled = true;
+            joinRoomBtn.textContent = '...';
+
+            try {
+                const user = await ensureUserReady();
+                const roomRef = getRoomDocRef(code);
+                const snap = await withTimeout(getDoc(roomRef), 8000);
+
+                if (!snap.exists()) {
+                    showToast(`Room ID ${code} tidak ditemukan. Periksa kode dari HP Server!`, 'error');
+                    return;
+                }
+
+                const data = snap.data();
+                if (data.clientUid && data.clientUid !== user.uid) {
+                    showToast('Ruangan ini sudah penuh (sudah ada 2 HP bermain).', 'error');
+                    return;
+                }
+
+                const clientCustomId = data.clientCustomId || generateCustomPlayerId('CLT');
+                const updates = {
+                    clientUid: user.uid,
+                    clientName: nameVal,
+                    clientCustomId: clientCustomId,
+                    status: data.status === 'waiting' ? 'playing' : data.status,
+                    updatedAt: Date.now()
+                };
+
+                await withTimeout(updateDoc(roomRef, updates), 8000);
+
+                mySymbol = 'O';
+                myCustomPlayerId = clientCustomId;
+                currentRoomId = code;
+                selectedIndex = null;
+                saveActiveSession(code, 'O', nameVal, clientCustomId);
+                enterGameArena(code, 'O', { ...data, ...updates });
+                showToast(`ID Client kamu: ${clientCustomId} • Terhubung ke Room ${code}!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal bergabung ke ruangan. Coba lagi.', 'error');
+            } finally {
+                joinRoomBtn.disabled = false;
+                joinRoomBtn.textContent = 'Masuk';
+            }
+        });
+
+        roomCodeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                joinRoomBtn.click();
+            }
+        });
+
+        // ==========================================
+        // 5. MASUK KE ARENA & SINKRONISASI REAL-TIME
+        // ==========================================
+        function enterGameArena(roomId, symbol, initialData) {
+            lobbyScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            displayRoomCode.textContent = roomId;
+            if (symbol === 'X') {
+                roleBadge.textContent = 'SERVER (X)';
+                roleBadge.className = 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 shrink-0';
+                badgeYouX.classList.remove('hidden');
+                badgeYouO.classList.add('hidden');
+            } else {
+                roleBadge.textContent = 'CLIENT (O)';
+                roleBadge.className = 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0';
+                badgeYouO.classList.remove('hidden');
+                badgeYouX.classList.add('hidden');
+            }
+
+            if (initialData) {
+                currentRoomData = initialData;
+                renderGameState(initialData);
+            }
+
+            if (unsubscribeRoom) unsubscribeRoom();
+            const roomRef = getRoomDocRef(roomId);
+            unsubscribeRoom = onSnapshot(roomRef, (docSnap) => {
+                if (!docSnap.exists()) {
+                    showToast('Ruangan telah ditutup oleh Server.', 'error');
+                    exitToLobby();
+                    return;
+                }
+                const data = docSnap.data();
+                currentRoomData = data;
+                renderGameState(data);
+            }, (error) => {
+                console.error('Snapshot error:', error);
+                showToast('Koneksi terganggu, mencoba menyambung ulang...', 'error');
+            });
         }
 
         function checkWinner(board) {
@@ -494,394 +701,333 @@
                     return { winner: board[a], line };
                 }
             }
-            return { winner: null, line: [] };
+            return null;
         }
 
-        // Hitung jumlah tanda milik pemain tertentu yang sudah terpasang di papan
-        function countPieces(board, symbol) {
-            return board.filter(cell => cell === symbol).length;
-        }
-
-        // HP 1: Klik "SEBAGAI SERVER" -> Buat Room ID & Langsung Masuk Arena Game
-        createRoomBtn.addEventListener('click', async () => {
-            const serverName = playerNameInput.value.trim();
-            if (!serverName) {
-                showToast('Silakan masukkan nama pemain terlebih dahulu!', 'error');
-                playerNameInput.focus();
-                return;
-            }
-
-            if (!currentUser) {
-                currentUser = { uid: getFallbackDeviceId() };
-            }
-
-            const originalHtml = createRoomBtn.innerHTML;
-            createRoomBtn.disabled = true;
-            createRoomBtn.innerHTML = '<span>⏳ Membuat Ruangan...</span>';
-
-            try {
-                let code = generateRoomCode();
-                let roomRef = getRoomDocRef(code);
-                let snap = await withTimeout(getDoc(roomRef), 8000);
-                
-                if (snap.exists()) {
-                    code = generateRoomCode();
-                    roomRef = getRoomDocRef(code);
-                }
-
-                myCustomPlayerId = generatePlayerId('SRV');
-
-                const initialData = {
-                    roomId: code,
-                    playerX: currentUser.uid,
-                    playerXId: myCustomPlayerId,
-                    playerXName: serverName,
-                    playerO: null,
-                    playerOId: null,
-                    playerOName: null,
-                    board: ['', '', '', '', '', '', '', '', ''],
-                    turn: 'X',
-                    status: 'waiting',
-                    winner: null,
-                    winLine: [],
-                    scores: { X: 0, O: 0 },
-                    starter: 'X',
-                    messages: [],
-                    updatedAt: Date.now()
-                };
-
-                await withTimeout(setDoc(roomRef, initialData), 8000);
-                enterRoom(code, 'X');
-                showToast(`ID Server kamu: ${myCustomPlayerId} • Room ID: ${code}`, 'success');
-            } catch (err) {
-                console.error('Error createRoom:', err);
-                if (err.message === 'TIMEOUT_DB' || err.code === 'unavailable' || err.code === 'permission-denied') {
-                    showToast('Database Firestore belum aktif / akses diblokir. Cek Firestore Test Mode!', 'error');
-                } else {
-                    showToast('Gagal membuat ruangan: ' + (err.message || err.code), 'error');
-                }
-            } finally {
-                createRoomBtn.disabled = false;
-                createRoomBtn.innerHTML = originalHtml;
-            }
-        });
-
-        // HP 2: Klik "SEBAGAI CLIENT" -> Tampilkan Input Room ID
-        openClientBtn.addEventListener('click', () => {
-            if (!playerNameInput.value.trim()) {
-                showToast('Masukkan namamu terlebih dahulu sebelum bergabung!', 'error');
-                playerNameInput.focus();
-                return;
-            }
-            clientJoinPanel.classList.remove('hidden');
-            roomCodeInput.focus();
-        });
-
-        roomCodeInput.addEventListener('input', () => {
-            roomCodeInput.value = roomCodeInput.value.replace(/\D/g, '').slice(0, 4);
-        });
-
-        roomCodeInput.addEventListener('keyup', (e) => {
-            if (e.key === 'Enter') joinRoomBtn.click();
-        });
-
-        // HP 2: Klik "Masuk" untuk bergabung ke Room ID Server
-        joinRoomBtn.addEventListener('click', async () => {
-            const clientName = playerNameInput.value.trim();
-            if (!clientName) {
-                showToast('Silakan masukkan nama pemain terlebih dahulu!', 'error');
-                playerNameInput.focus();
-                return;
-            }
-
-            const code = roomCodeInput.value.trim();
-            if (code.length !== 4) {
-                showToast('Masukkan 4 digit angka Room ID dari HP Server!', 'error');
-                roomCodeInput.focus();
-                return;
-            }
-            if (!currentUser) {
-                currentUser = { uid: getFallbackDeviceId() };
-            }
-
-            joinRoomBtn.disabled = true;
-            joinRoomBtn.textContent = '...';
-
-            try {
-                const roomRef = getRoomDocRef(code);
-                const snap = await withTimeout(getDoc(roomRef), 8000);
-
-                if (!snap.exists()) {
-                    showToast(`Room ID ${code} tidak ditemukan. Periksa kode di HP Server!`, 'error');
-                    return;
-                }
-
-                const data = snap.data();
-
-                if (data.playerX === currentUser.uid) {
-                    enterRoom(code, 'X');
-                    showToast('Kembali masuk sebagai Server (X).', 'info');
-                    return;
-                }
-
-                if (data.playerO && data.playerO !== currentUser.uid) {
-                    showToast('Ruangan ini sudah terisi 2 HP!', 'error');
-                    return;
-                }
-
-                myCustomPlayerId = generatePlayerId('CLT');
-
-                await withTimeout(updateDoc(roomRef, {
-                    playerO: currentUser.uid,
-                    playerOId: myCustomPlayerId,
-                    playerOName: clientName,
-                    status: 'playing',
-                    updatedAt: Date.now()
-                }), 8000);
-
-                enterRoom(code, 'O');
-                showToast(`ID Client kamu: ${myCustomPlayerId} • Terhubung ke Server ${code}!`, 'success');
-            } catch (err) {
-                console.error('Error joinRoom:', err);
-                if (err.message === 'TIMEOUT_DB' || err.code === 'unavailable' || err.code === 'permission-denied') {
-                    showToast('Koneksi database gagal. Pastikan Firestore Test Mode aktif!', 'error');
-                } else {
-                    showToast('Gagal bergabung ke ruangan: ' + (err.message || err.code), 'error');
-                }
-            } finally {
-                joinRoomBtn.disabled = false;
-                joinRoomBtn.textContent = 'Masuk';
-            }
-        });
-
-        // ==========================================
-        // 5. SINKRONISASI REAL-TIME & RENDER PAPAN (3 TANDA GESER)
-        // ==========================================
-        function saveActiveSession(roomId, symbol, playerId) {
-            try {
-                sessionStorage.setItem('kebek_active_session', JSON.stringify({
-                    roomId,
-                    symbol,
-                    playerId,
-                    savedAt: Date.now()
-                }));
-            } catch (e) {
-                // Abaikan jika sessionStorage dibatasi
-            }
-        }
-
-        function clearActiveSession() {
-            try {
-                sessionStorage.removeItem('kebek_active_session');
-            } catch (e) {
-                // Abaikan
-            }
-        }
-
-        function enterRoom(roomId, symbol) {
-            currentRoomId = roomId;
-            mySymbol = symbol;
-            selectedIndex = null;
-            lastBoardSnapshot = '';
-            lastChatCount = 0;
-            saveActiveSession(roomId, symbol, myCustomPlayerId);
-
-            lobbyScreen.classList.add('hidden');
-            gameScreen.classList.remove('hidden');
-            displayRoomCode.textContent = roomId;
-
-            if (symbol === 'X') {
-                roleBadge.textContent = 'SERVER (X)';
-                roleBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300';
-                badgeYouX.classList.remove('hidden');
-                badgeYouO.classList.add('hidden');
-            } else {
-                roleBadge.textContent = 'CLIENT (O)';
-                roleBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
-                badgeYouO.classList.remove('hidden');
-                badgeYouX.classList.add('hidden');
-            }
-
-            if (unsubscribeRoom) unsubscribeRoom();
-            const roomRef = getRoomDocRef(roomId);
-
-            unsubscribeRoom = onSnapshot(roomRef, (snapshot) => {
-                if (!snapshot.exists()) {
-                    showToast('Ruangan telah ditutup oleh Server.', 'error');
-                    exitToLobby();
-                    return;
-                }
-                renderGameState(snapshot.data());
-            }, (error) => {
-                console.error('Snapshot error:', error);
-                showToast('Koneksi terputus dari server.', 'error');
-            });
-        }
-
-        function renderPieceIndicators(container, placedCount, activeColorClass) {
+        function renderPieceDots(containerEl, placedCount, colorClass) {
             const remaining = Math.max(0, 3 - placedCount);
-            let dotsHtml = '';
+            let html = '';
             for (let i = 0; i < 3; i++) {
                 if (i < remaining) {
-                    dotsHtml += `<span class="w-2 h-2 rounded-full ${activeColorClass} shadow-sm" title="Biji tersisa"></span>`;
+                    html += `<span class="w-2 h-2 rounded-full ${colorClass}"></span>`;
                 } else {
-                    dotsHtml += `<span class="w-2 h-2 rounded-full bg-slate-700 border border-slate-600" title="Sudah di papan"></span>`;
+                    html += `<span class="w-2 h-2 rounded-full bg-slate-700 border border-slate-600"></span>`;
                 }
             }
-            container.innerHTML = dotsHtml;
+            containerEl.innerHTML = html;
         }
 
         function renderGameState(data) {
-            currentRoomData = data;
+            const board = Array.isArray(data.board) && data.board.length === 9 ? data.board : Array(9).fill('');
+            const countX = board.filter(c => c === 'X').length;
+            const countO = board.filter(c => c === 'O').length;
+            const myCount = mySymbol === 'X' ? countX : countO;
+            const isSlidePhaseForMe = myCount >= 3;
+
+            // Update nama, ID, sisa tanda, & skor
+            labelPlayerX.textContent = data.hostName || 'Server';
+            labelPlayerO.textContent = data.clientName || 'Menunggu...';
+            idPlayerX.textContent = `ID: ${data.hostCustomId || '----'}`;
+            idPlayerO.textContent = `ID: ${data.clientCustomId || '----'}`;
             scoreX.textContent = data.scores?.X ?? 0;
             scoreO.textContent = data.scores?.O ?? 0;
 
-            const nameX = data.playerXName || 'HP Server';
-            const nameO = data.playerOName || 'Menunggu Client...';
-            labelPlayerX.textContent = data.playerX ? nameX : 'Menunggu Server...';
-            labelPlayerO.textContent = data.playerO ? nameO : 'Menunggu Client...';
-            idPlayerX.textContent = data.playerXId ? `ID: ${data.playerXId}` : 'ID: ------';
-            idPlayerO.textContent = data.playerOId ? `ID: ${data.playerOId}` : 'ID: ------';
+            renderPieceDots(piecesX, countX, 'bg-cyan-400');
+            renderPieceDots(piecesO, countO, 'bg-rose-400');
 
-            const placedX = countPieces(data.board, 'X');
-            const placedO = countPieces(data.board, 'O');
-            renderPieceIndicators(piecesX, placedX, 'bg-cyan-400');
-            renderPieceIndicators(piecesO, placedO, 'bg-rose-400');
+            // Highlight kartu pemain yang sedang mendapat giliran
+            const isTurnX = data.status === 'playing' && data.turn === 'X';
+            const isTurnO = data.status === 'playing' && data.turn === 'O';
+            cardPlayerX.className = `bg-slate-800/85 border-2 ${isTurnX ? 'border-cyan-400 shadow-lg shadow-cyan-500/15' : 'border-slate-700'} rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0`;
+            cardPlayerO.className = `bg-slate-800/85 border-2 ${isTurnO ? 'border-rose-400 shadow-lg shadow-rose-500/15' : 'border-slate-700'} rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0`;
 
-            // Reset pilihan jika bukan giliran kita atau ronde selesai
-            if (data.status !== 'playing' || data.turn !== mySymbol) {
+            // Reset pilihan geser jika bukan giliran kita
+            if (data.turn !== mySymbol || data.status !== 'playing') {
                 selectedIndex = null;
             }
 
-            // Mainkan efek suara saat papan berubah
-            const boardStr = data.board.join(',');
-            if (lastBoardSnapshot && boardStr !== lastBoardSnapshot) {
-                const lastTurn = data.turn === 'X' ? 'O' : 'X';
-                if (data.winner) {
-                    playSound('win');
-                } else {
-                    playSound(lastTurn);
-                }
-            }
-            lastBoardSnapshot = boardStr;
+            // Banner status permainan
+            const nameX = data.hostName || 'Server';
+            const nameO = data.clientName || 'Client';
 
-            // Sorot kartu pemain aktif (pertahankan tata letak horizontal ringkas)
-            cardPlayerX.className = 'bg-slate-800/80 border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all ' +
-                (data.status === 'playing' && data.turn === 'X' ? 'border-cyan-400 shadow-md shadow-cyan-500/20' : 'border-slate-700 opacity-80');
-            cardPlayerO.className = 'bg-slate-800/80 border-2 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all ' +
-                (data.status === 'playing' && data.turn === 'O' ? 'border-rose-400 shadow-md shadow-rose-500/20' : 'border-slate-700 opacity-80');
-
-            const myPlacedCount = countPieces(data.board, mySymbol);
-            const isPlacingPhase = myPlacedCount < 3;
-            const myName = mySymbol === 'X' ? nameX : nameO;
-            const oppName = mySymbol === 'X' ? nameO : nameX;
-
-            rematchBtn.classList.add('hidden');
             if (data.status === 'waiting') {
-                turnBanner.textContent = `⏳ Menunggu HP Client memasukkan Room ID: ${data.roomId}`;
-                turnBanner.className = 'w-full py-1.5 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-center font-bold text-xs';
-            } else if (data.status === 'playing') {
-                const isMyTurn = data.turn === mySymbol;
-                if (isMyTurn) {
-                    if (isPlacingPhase) {
-                        const sisa = 3 - myPlacedCount;
-                        turnBanner.textContent = `🎯 GILIRAN ${myName.toUpperCase()} (${mySymbol})! Taruh tanda (${sisa} tersisa)`;
-                    } else if (selectedIndex === null) {
-                        turnBanner.textContent = `👆 ${myName.toUpperCase()} (${mySymbol}), pilih tandamu untuk digeser!`;
-                    } else {
-                        turnBanner.textContent = `➡️ GESER KE KOTAK KOSONG yang menyala!`;
-                    }
-                    turnBanner.className = 'w-full py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-center font-bold text-xs';
-                } else {
-                    const oppPlaced = countPieces(data.board, data.turn);
-                    const oppAction = oppPlaced < 3 ? 'menaruh tanda' : 'menggeser tanda';
-                    turnBanner.textContent = `⏳ Giliran ${oppName} (${data.turn}) sedang ${oppAction}...`;
-                    turnBanner.className = 'w-full py-1.5 px-3 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-300 text-center font-bold text-xs';
-                }
+                turnBanner.textContent = `⏳ Menunggu HP Client masuk dengan Room ID: ${data.roomId}`;
+                turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-center font-bold text-[11px] leading-snug shadow';
+                rematchBtn.classList.add('hidden');
             } else if (data.status === 'finished') {
                 rematchBtn.classList.remove('hidden');
                 if (data.winner === mySymbol) {
-                    turnBanner.textContent = `🏆 SELAMAT ${myName.toUpperCase()}! KAMU MENANG (3 SEJAJAR)!`;
-                    turnBanner.className = 'w-full py-1.5 px-3 rounded-xl bg-amber-500/25 border border-amber-400 text-amber-300 text-center font-bold text-xs';
+                    turnBanner.textContent = `🏆 SELAMAT! Kamu (${mySymbol === 'X' ? nameX : nameO}) Menang!`;
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-center font-bold text-[11px] leading-snug shadow';
                 } else {
-                    turnBanner.textContent = `😢 ${oppName.toUpperCase()} (${data.winner}) MENANG RONDE INI!`;
-                    turnBanner.className = 'w-full py-1.5 px-3 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-200 text-center font-bold text-xs';
+                    const winName = data.winner === 'X' ? nameX : nameO;
+                    turnBanner.textContent = `😅 ${winName} (${data.winner}) Berhasil 3 Sejajar!`;
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-rose-500/20 border border-rose-400 text-rose-200 text-center font-bold text-[11px] leading-snug shadow';
+                }
+            } else {
+                rematchBtn.classList.add('hidden');
+                if (data.turn === mySymbol) {
+                    if (!isSlidePhaseForMe) {
+                        turnBanner.textContent = `🎯 GILIRANMU (${mySymbol}) • Taruh tanda ke-${myCount + 1} dari 3`;
+                    } else if (selectedIndex === null) {
+                        turnBanner.textContent = `👆 GILIRANMU (${mySymbol}) • Pilih 1 tandamu untuk digeser`;
+                    } else {
+                        turnBanner.textContent = `➡️ Ketuk kotak tujuan yang bercahaya untuk menggeser`;
+                    }
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-400/70 text-cyan-100 text-center font-bold text-[11px] leading-snug shadow';
+                } else {
+                    const oppName = data.turn === 'X' ? nameX : nameO;
+                    turnBanner.textContent = `⏳ Giliran ${oppName} (${data.turn}) sedang melangkah...`;
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-300 text-center font-bold text-[11px] leading-snug shadow';
                 }
             }
 
             // Render 9 Kotak Papan
-            const isMyTurn = data.status === 'playing' && data.turn === mySymbol && !isSubmittingMove;
-            const validTargets = (isMyTurn && !isPlacingPhase && selectedIndex !== null)
-                ? ADJACENT_CELLS[selectedIndex].filter(i => data.board[i] === '')
+            const winLine = Array.isArray(data.winLine) ? data.winLine : [];
+            const validTargets = (data.status === 'playing' && data.turn === mySymbol && isSlidePhaseForMe && selectedIndex !== null)
+                ? (ADJACENCY[selectedIndex] || []).filter(idx => board[idx] === '')
                 : [];
 
+            const snapshotKey = JSON.stringify({ board, status: data.status, winner: data.winner });
+            const boardChanged = snapshotKey !== lastBoardSnapshot;
+            lastBoardSnapshot = snapshotKey;
+
             boardGrid.innerHTML = '';
-            data.board.forEach((cellVal, idx) => {
+            for (let i = 0; i < 9; i++) {
+                const cellVal = board[i];
                 const btn = document.createElement('button');
-                const isWinCell = Array.isArray(data.winLine) && data.winLine.includes(idx);
-                const isSelected = isMyTurn && !isPlacingPhase && selectedIndex === idx;
-                const isTargetMove = validTargets.includes(idx);
+                btn.type = 'button';
 
-                let canClick = false;
-                if (isMyTurn) {
-                    if (isPlacingPhase) {
-                        // Fase 1: Bisa klik kotak kosong mana saja untuk menaruh 3 tanda awal
-                        canClick = cellVal === '';
-                    } else {
-                        // Fase 2: Bisa klik tanda sendiri untuk memilih/mengganti pilihan, atau klik kotak tujuan kosong yang terhubung
-                        canClick = (cellVal === mySymbol) || isTargetMove;
-                    }
-                }
+                const isWin = winLine.includes(i);
+                const isSelected = selectedIndex === i;
+                const isTarget = validTargets.includes(i);
 
-                let borderStyle = 'border-slate-700/90';
-                if (isWinCell) {
-                    borderStyle = 'win-cell';
+                let baseClasses = 'cell-box w-full h-full rounded-2xl border-2 flex items-center justify-center font-game text-4xl sm:text-5xl font-bold cursor-pointer ';
+                if (isWin) {
+                    baseClasses += 'win-cell ';
                 } else if (isSelected) {
-                    borderStyle = 'selected-cell';
-                } else if (isTargetMove) {
-                    borderStyle = 'border-emerald-400/80 bg-emerald-500/15 ring-2 ring-emerald-400/40';
+                    baseClasses += 'selected-cell ';
+                } else if (isTarget) {
+                    baseClasses += 'bg-emerald-500/15 border-emerald-400/80 hover:bg-emerald-500/25 shadow-inner ';
+                } else {
+                    baseClasses += 'bg-slate-900/90 border-slate-700/90 hover:border-slate-500 ';
                 }
-
-                btn.className = `cell-box rounded-xl bg-slate-900/90 border-2 flex items-center justify-center font-game text-4xl font-bold shadow-inner relative ${borderStyle} ${
-                    canClick ? 'hover:bg-slate-800 hover:border-slate-400 cursor-pointer' : 'cursor-default'
-                }`;
+                btn.className = baseClasses;
 
                 if (cellVal === 'X') {
-                    btn.innerHTML = '<span class="symbol-pop text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.6)]">X</span>';
+                    btn.innerHTML = `<span class="text-cyan-400 drop-shadow ${boardChanged ? 'symbol-pop' : ''}">X</span>`;
                 } else if (cellVal === 'O') {
-                    btn.innerHTML = '<span class="symbol-pop text-rose-400 drop-shadow-[0_0_10px_rgba(251,113,133,0.6)]">O</span>';
-                } else if (isTargetMove) {
-                    btn.innerHTML = '<span class="w-3.5 h-3.5 rounded-full bg-emerald-400/70 animate-ping"></span>';
+                    btn.innerHTML = `<span class="text-rose-400 drop-shadow ${boardChanged ? 'symbol-pop' : ''}">O</span>`;
+                } else if (isTarget) {
+                    btn.innerHTML = `<span class="w-3.5 h-3.5 rounded-full bg-emerald-400/80 animate-ping"></span>`;
                 }
 
-                btn.disabled = !canClick;
-                if (canClick) {
-                    btn.addEventListener('click', () => handleCellClick(idx, data));
-                }
-
+                btn.addEventListener('click', () => handleCellClick(i, data));
                 boardGrid.appendChild(btn);
-            });
+            }
 
-            // Render Pesan Chat Real-Time
-            renderChatMessages(Array.isArray(data.messages) ? data.messages : []);
+            // Render Chat Terbaru
+            renderChatMessages(data.messages || []);
         }
 
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+        // ==========================================
+        // 6. LOGIKA KLIK KOTAK (TARUH 3 TANDA & GESER)
+        // ==========================================
+        async function handleCellClick(index, data) {
+            if (isSubmittingMove) return;
+            if (data.status !== 'playing') {
+                if (data.status === 'waiting') showToast('Tunggu HP Client bergabung terlebih dahulu!', 'info');
+                return;
+            }
+            if (data.turn !== mySymbol) {
+                showToast('Bukan giliranmu, tunggu lawan melangkah!', 'info');
+                return;
+            }
+
+            const board = [...data.board];
+            const myCount = board.filter(c => c === mySymbol).length;
+
+            // FASE 1: Taruh tanda hingga maksimal 3 tanda
+            if (myCount < 3) {
+                if (board[index] !== '') {
+                    showToast('Kotak sudah terisi! Pilih kotak kosong.', 'error');
+                    return;
+                }
+                board[index] = mySymbol;
+                playSound('place');
+                await commitBoardMove(board, data);
+                return;
+            }
+
+            // FASE 2: Sudah memiliki 3 tanda di papan -> Pilih & Geser
+            if (board[index] === mySymbol) {
+                selectedIndex = (selectedIndex === index) ? null : index;
+                playSound('select');
+                renderGameState(data);
+                return;
+            }
+
+            if (selectedIndex === null) {
+                showToast('Ketuk salah satu tandamu sendiri terlebih dahulu untuk digeser!', 'info');
+                return;
+            }
+
+            if (board[index] !== '') {
+                showToast('Kotak tujuan harus kosong!', 'error');
+                return;
+            }
+
+            const allowedNeighbors = ADJACENCY[selectedIndex] || [];
+            if (!allowedNeighbors.includes(index)) {
+                showToast('Geser hanya bisa ke kotak kosong yang bersebelahan garis!', 'error');
+                return;
+            }
+
+            // Lakukan pergeseran
+            board[selectedIndex] = '';
+            board[index] = mySymbol;
+            selectedIndex = null;
+            playSound('move');
+            await commitBoardMove(board, data);
         }
 
+        async function commitBoardMove(newBoard, data) {
+            // Pengaman mutlak maksimal 3 tanda per pemain
+            const totalX = newBoard.filter(c => c === 'X').length;
+            const totalO = newBoard.filter(c => c === 'O').length;
+            if (totalX > 3 || totalO > 3) {
+                showToast('Maksimal hanya 3 tanda per pemain!', 'error');
+                return;
+            }
+
+            isSubmittingMove = true;
+            try {
+                const winResult = checkWinner(newBoard);
+                const nextTurn = mySymbol === 'X' ? 'O' : 'X';
+                const currentScores = {
+                    X: data.scores?.X ?? 0,
+                    O: data.scores?.O ?? 0
+                };
+
+                const updates = {
+                    board: newBoard,
+                    updatedAt: Date.now()
+                };
+
+                if (winResult) {
+                    currentScores[winResult.winner] += 1;
+                    updates.status = 'finished';
+                    updates.winner = winResult.winner;
+                    updates.winLine = winResult.line;
+                    updates.scores = currentScores;
+                    playSound('win');
+                } else {
+                    updates.turn = nextTurn;
+                }
+
+                await withTimeout(updateDoc(getRoomDocRef(currentRoomId), updates), 6000);
+            } catch (err) {
+                console.error('Move failed:', err);
+                showToast('Gagal mengirim langkah. Cek koneksi internet.', 'error');
+            } finally {
+                isSubmittingMove = false;
+            }
+        }
+
+        // ==========================================
+        // 7. MAIN LAGI, SALIN KODE, UNDANG & KELUAR
+        // ==========================================
+        rematchBtn.addEventListener('click', async () => {
+            if (!currentRoomId || !currentRoomData) return;
+            rematchBtn.disabled = true;
+            try {
+                const nextStarter = currentRoomData.winner === 'X' ? 'O' : 'X';
+                selectedIndex = null;
+                await withTimeout(updateDoc(getRoomDocRef(currentRoomId), {
+                    board: Array(9).fill(''),
+                    turn: nextStarter,
+                    status: 'playing',
+                    winner: null,
+                    winLine: [],
+                    updatedAt: Date.now()
+                }), 6000);
+            } catch (err) {
+                showToast('Gagal memulai ronde baru.', 'error');
+            } finally {
+                rematchBtn.disabled = false;
+            }
+        });
+
+        copyCodeBtn.addEventListener('click', () => {
+            if (!currentRoomId) return;
+            const temp = document.createElement('textarea');
+            temp.value = currentRoomId;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Room ID ${currentRoomId} berhasil disalin!`, 'success');
+        });
+
+        shareLinkBtn.addEventListener('click', async () => {
+            if (!currentRoomId) return;
+            const shareUrl = new URL(window.location.href);
+            shareUrl.searchParams.set('room', currentRoomId);
+            shareUrl.searchParams.delete('role');
+            const inviteText = `Ayo duel KEBEK 9 KOTAK! Masuk sebagai Client dengan Room ID: ${currentRoomId}\n${shareUrl.toString()}`;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'KEBEK 9 KOTAK - Duel 2 HP',
+                        text: inviteText
+                    });
+                    return;
+                } catch (_) {}
+            }
+
+            const temp = document.createElement('textarea');
+            temp.value = inviteText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Undangan & Room ID disalin! Tempel di WhatsApp temanmu.', 'success');
+        });
+
+        function exitToLobby() {
+            if (unsubscribeRoom) {
+                unsubscribeRoom();
+                unsubscribeRoom = null;
+            }
+            currentRoomId = null;
+            mySymbol = null;
+            selectedIndex = null;
+            currentRoomData = null;
+            lastBoardSnapshot = '';
+            lastChatCount = 0;
+            clearActiveSession();
+            gameScreen.classList.add('hidden');
+            lobbyScreen.classList.remove('hidden');
+        }
+
+        leaveRoomBtn.addEventListener('click', exitToLobby);
+
+        // ==========================================
+        // 8. LIVE CHAT 3 BARIS OTOMATIS HILANG
+        // ==========================================
         function renderChatMessages(messages) {
+            if (chatAutoHideTimer) {
+                clearTimeout(chatAutoHideTimer);
+                chatAutoHideTimer = null;
+            }
+
             if (!messages || messages.length === 0) {
                 chatMessagesBox.innerHTML = '<span class="text-slate-500 italic truncate">💬 Belum ada chat • Sapa lawanmu di bawah</span>';
                 lastChatCount = 0;
                 return;
             }
 
-            // Bunyikan nada lembut jika ada pesan baru dari lawan
             if (messages.length > lastChatCount) {
                 const newest = messages[messages.length - 1];
                 if (lastChatCount > 0 && newest && newest.sender !== mySymbol) {
@@ -890,270 +1036,109 @@
             }
             lastChatCount = messages.length;
 
-            // Tampilkan pesan terbaru dalam format ticker tipis 1 baris di bawah 9 kotak
-            const latest = messages[messages.length - 1];
-            const isMe = latest.sender === mySymbol;
-            const badgeColor = latest.sender === 'X' ? 'text-cyan-400' : 'text-rose-400';
-            const senderLabel = isMe ? 'Kamu' : escapeHtml(latest.name || (latest.sender === 'X' ? 'Server' : 'Client'));
+            // Maksimal 3 baris chat terbaru & otomatis hilang setelah CHAT_AUTO_HIDE_MS
+            const now = Date.now();
+            const recentMessages = messages
+                .slice(-3)
+                .filter(m => !m.ts || (now - m.ts) < CHAT_AUTO_HIDE_MS);
 
-            chatMessagesBox.innerHTML = `
-                <div class="w-full flex items-center gap-1.5 truncate">
-                    <span class="font-bold ${badgeColor} shrink-0">${senderLabel}:</span>
-                    <span class="text-slate-100 truncate">${escapeHtml(latest.text)}</span>
-                </div>
-            `;
+            if (recentMessages.length === 0) {
+                chatMessagesBox.innerHTML = '<span class="text-slate-500 italic truncate">💬 Belum ada chat aktif • Sapa lawanmu di bawah</span>';
+                return;
+            }
+
+            chatMessagesBox.innerHTML = recentMessages.map((msg) => {
+                const isMe = msg.sender === mySymbol;
+                const badgeColor = msg.sender === 'X' ? 'text-cyan-400' : 'text-rose-400';
+                const senderLabel = isMe ? 'Kamu' : escapeHtml(msg.name || (msg.sender === 'X' ? 'Server' : 'Client'));
+
+                return `
+                    <div class="w-full flex items-center gap-1.5 truncate">
+                        <span class="font-bold ${badgeColor} shrink-0">${senderLabel}:</span>
+                        <span class="text-slate-100 truncate">${escapeHtml(msg.text)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const oldestTs = recentMessages[0]?.ts || now;
+            const remainingMs = Math.max(1000, CHAT_AUTO_HIDE_MS - (now - oldestTs));
+            chatAutoHideTimer = setTimeout(() => {
+                if (currentRoomData && Array.isArray(currentRoomData.messages)) {
+                    renderChatMessages(currentRoomData.messages);
+                }
+            }, remainingMs);
         }
 
-        async function sendChatMessage(rawText) {
+        async function sendChatText(rawText) {
             const text = rawText.trim();
             if (!text || !currentRoomId || !mySymbol) return;
 
-            const myName = mySymbol === 'X'
-                ? (currentRoomData?.playerXName || playerNameInput.value.trim() || 'Server')
-                : (currentRoomData?.playerOName || playerNameInput.value.trim() || 'Client');
-
+            const myName = playerNameInput.value.trim() || (mySymbol === 'X' ? 'Server' : 'Client');
             const newMsg = {
-                id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 sender: mySymbol,
                 name: myName,
-                text: text.slice(0, 100),
+                text: text.slice(0, 80),
                 ts: Date.now()
             };
 
-            chatInput.value = '';
-            sendChatBtn.disabled = true;
-
             try {
                 await updateDoc(getRoomDocRef(currentRoomId), {
-                    messages: arrayUnion(newMsg),
-                    updatedAt: Date.now()
+                    messages: arrayUnion(newMsg)
                 });
             } catch (err) {
-                console.error('Chat send error:', err);
-                showToast('Gagal mengirim pesan chat.', 'error');
-            } finally {
-                sendChatBtn.disabled = false;
+                console.error('Chat error:', err);
+                showToast('Pesan gagal terkirim.', 'error');
             }
         }
 
         chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            await sendChatMessage(chatInput.value);
+            const txt = chatInput.value;
+            if (!txt.trim()) return;
+            chatInput.value = '';
+            await sendChatText(txt);
         });
 
         document.querySelectorAll('.quick-chat-btn').forEach((btn) => {
-            btn.addEventListener('click', async () => {
-                const msg = btn.getAttribute('data-quick');
-                if (msg) await sendChatMessage(msg);
+            btn.addEventListener('click', () => {
+                const quickText = btn.getAttribute('data-quick');
+                if (quickText) sendChatText(quickText);
             });
         });
 
-        async function handleCellClick(index, currentData) {
-            if (!currentRoomId || currentData.status !== 'playing' || currentData.turn !== mySymbol || isSubmittingMove) return;
-
-            const myPlacedCount = countPieces(currentData.board, mySymbol);
-            const isPlacingPhase = myPlacedCount < 3;
-
-            // FASE 1: Menaruh 3 tanda awal (Maksimal ketat 3 tanda untuk X maupun O)
-            if (isPlacingPhase) {
-                if (currentData.board[index] !== '' || myPlacedCount >= 3) return;
-                const newBoard = [...currentData.board];
-                newBoard[index] = mySymbol;
-                await commitBoardMove(newBoard, currentData);
-                return;
-            }
-
-            // FASE 2: Menggeser tanda (3 tanda sudah di papan - dilarang menambah tanda baru)
-            if (currentData.board[index] === mySymbol) {
-                // Pilih atau batalkan pilihan tanda milik sendiri
-                selectedIndex = (selectedIndex === index) ? null : index;
-                playSound('select');
-                renderGameState(currentData);
-                return;
-            }
-
-            // Jika sudah memilih tanda dan mengklik kotak tujuan kosong yang bersebelahan
-            if (selectedIndex !== null && currentData.board[index] === '') {
-                const allowedTargets = ADJACENT_CELLS[selectedIndex] || [];
-                if (!allowedTargets.includes(index)) {
-                    showToast('Geser tanda ke kotak kosong yang bersebelahan/terhubung garis!', 'info');
-                    return;
-                }
-
-                const newBoard = [...currentData.board];
-                newBoard[selectedIndex] = '';
-                newBoard[index] = mySymbol;
-                selectedIndex = null;
-                await commitBoardMove(newBoard, currentData);
-            }
-        }
-
-        async function commitBoardMove(newBoard, currentData) {
-            // Pengaman mutlak: pastikan masing-masing pemain (X dan O) tidak pernah lebih dari 3 tanda di papan
-            const countX = countPieces(newBoard, 'X');
-            const countO = countPieces(newBoard, 'O');
-            if (countX > 3 || countO > 3) {
-                showToast('Maksimal hanya 3 tanda per pemain!', 'error');
-                return;
-            }
-
-            isSubmittingMove = true;
-            const result = checkWinner(newBoard);
-            const nextTurn = mySymbol === 'X' ? 'O' : 'X';
-            const updatedScores = { ...(currentData.scores || { X: 0, O: 0 }) };
-
-            let nextStatus = 'playing';
-            if (result.winner) {
-                nextStatus = 'finished';
-                updatedScores[result.winner] = (updatedScores[result.winner] || 0) + 1;
-            }
-
-            try {
-                await updateDoc(getRoomDocRef(currentRoomId), {
-                    board: newBoard,
-                    turn: nextTurn,
-                    status: nextStatus,
-                    winner: result.winner,
-                    winLine: result.line,
-                    scores: updatedScores,
-                    updatedAt: Date.now()
-                });
-            } catch (err) {
-                console.error('Move update error:', err);
-                showToast('Gagal mengirim langkah ke server. Periksa internet!', 'error');
-            } finally {
-                isSubmittingMove = false;
-            }
-        }
-
-        // Main Lagi (Ronde Berikutnya)
-        rematchBtn.addEventListener('click', async () => {
-            if (!currentRoomId) return;
-            rematchBtn.disabled = true;
-            try {
-                const roomRef = getRoomDocRef(currentRoomId);
-                const snap = await getDoc(roomRef);
-                if (!snap.exists()) return;
-                const data = snap.data();
-                const nextStarter = data.starter === 'X' ? 'O' : 'X';
-                selectedIndex = null;
-
-                await updateDoc(roomRef, {
-                    board: ['', '', '', '', '', '', '', '', ''],
-                    turn: nextStarter,
-                    starter: nextStarter,
-                    status: 'playing',
-                    winner: null,
-                    winLine: [],
-                    updatedAt: Date.now()
-                });
-            } catch (err) {
-                showToast('Gagal memulai ronde baru.', 'error');
-            } finally {
-                rematchBtn.disabled = false;
-            }
-        });
-
-        // Salin Room ID
-        copyCodeBtn.addEventListener('click', () => {
-            if (!currentRoomId) return;
-            const tempInput = document.createElement('input');
-            tempInput.value = currentRoomId;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast(`Room ID ${currentRoomId} berhasil disalin!`, 'success');
-        });
-
-        // Bagikan Link Otomatis (?room=XXXX) langsung lewat menu Share HP / WhatsApp tanpa keluar sesi
-        shareLinkBtn.addEventListener('click', async () => {
-            if (!currentRoomId) return;
-            saveActiveSession(currentRoomId, mySymbol, myCustomPlayerId);
-            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${currentRoomId}`;
-            const shareText = `Ayo duel KEBEK 9 KOTAK! Masuk sebagai Client dengan Room ID: ${currentRoomId} atau klik link ini: ${shareUrl}`;
-
-            // Gunakan menu Share bawaan HP (WhatsApp, Telegram, dll.) jika tersedia agar tidak perlu keluar browser
-            if (navigator.share) {
-                try {
-                    await navigator.share({
-                        title: 'Undangan Main KEBEK 9 KOTAK',
-                        text: shareText,
-                        url: shareUrl
-                    });
-                    return;
-                } catch (err) {
-                    if (err.name === 'AbortError') return;
-                }
-            }
-
-            // Fallback: salin link ke clipboard
-            const tempInput = document.createElement('input');
-            tempInput.value = shareUrl;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast(`Link & Room ID ${currentRoomId} disalin! Sesi game tetap aktif.`, 'success');
-        });
-
-        // Keluar ke Menu Awal
-        function exitToLobby() {
-            clearActiveSession();
-            if (unsubscribeRoom) {
-                unsubscribeRoom();
-                unsubscribeRoom = null;
-            }
-            currentRoomId = null;
-            mySymbol = null;
-            selectedIndex = null;
-            gameScreen.classList.add('hidden');
-            lobbyScreen.classList.remove('hidden');
-        }
-
-        leaveRoomBtn.addEventListener('click', exitToLobby);
-
-        // Jalankan Autentikasi, Pulihkan Sesi jika berpindah aplikasi, & Cek Parameter ?room=
+        // ==========================================
+        // 9. AUTO-RESUME SESI & LINK UNDANGAN URL
+        // ==========================================
         async function initApp() {
-            try {
-                await authenticateUser();
+            await ensureUserReady();
 
-                // 1. Cek apakah ada sesi game aktif sebelum berpindah aplikasi/tab di HP
-                let restored = false;
-                try {
-                    const rawSession = sessionStorage.getItem('kebek_active_session');
-                    if (rawSession) {
-                        const saved = JSON.parse(rawSession);
-                        if (saved && saved.roomId && saved.symbol) {
-                            const snap = await withTimeout(getDoc(getRoomDocRef(saved.roomId)), 6000);
-                            if (snap.exists()) {
-                                myCustomPlayerId = saved.playerId || (saved.symbol === 'X' ? 'SRV-ACTIVE' : 'CLT-ACTIVE');
-                                enterRoom(saved.roomId, saved.symbol);
-                                showToast(`Sesi Room ${saved.roomId} dilanjutkan otomatis!`, 'success');
-                                restored = true;
-                            } else {
-                                clearActiveSession();
-                            }
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const urlRoom = params.get('room');
+                const savedRaw = sessionStorage.getItem('kebek_active_session');
+
+                if (savedRaw) {
+                    const saved = JSON.parse(savedRaw);
+                    if (saved && saved.roomId && saved.symbol) {
+                        if (saved.playerName) playerNameInput.value = saved.playerName;
+                        const snap = await withTimeout(getDoc(getRoomDocRef(saved.roomId)), 6000);
+                        if (snap.exists()) {
+                            mySymbol = saved.symbol;
+                            myCustomPlayerId = saved.customId || generateCustomPlayerId(saved.symbol === 'X' ? 'SRV' : 'CLT');
+                            currentRoomId = saved.roomId;
+                            enterGameArena(saved.roomId, saved.symbol, snap.data());
+                            return;
+                        } else {
+                            clearActiveSession();
                         }
                     }
-                } catch (e) {
-                    // Lanjut ke pengecekan URL jika gagal memulihkan
                 }
 
-                if (restored) return;
-
-                // 2. Jika membuka dari link undangan (?room=XXXX)
-                const params = new URLSearchParams(window.location.search);
-                const autoRoom = params.get('room');
-                if (autoRoom && /^\d{4}$/.test(autoRoom)) {
+                if (urlRoom && /^\d{4}$/.test(urlRoom)) {
                     clientJoinPanel.classList.remove('hidden');
-                    roomCodeInput.value = autoRoom;
-                    playerNameInput.focus();
-                    showToast(`Undangan Room ${autoRoom}! Masukkan namamu lalu tekan Masuk.`, 'info');
+                    roomCodeInput.value = urlRoom;
                 }
-            } catch (err) {
-                console.error('Init error:', err);
-            }
+            } catch (_) {}
         }
 
         if (document.readyState === 'loading') {
