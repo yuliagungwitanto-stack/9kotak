@@ -4,168 +4,190 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>KEBEK 9 KOTAK - Game Online 2 HP</title>
-    <!-- Tailwind CSS untuk styling responsif -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Google Inter & Fredoka untuk nuansa game modern -->
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Tone.js untuk efek suara sintesis interaktif tanpa aset eksternal -->
+    <!-- Font Google Plus Jakarta Sans & Fredoka -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara sintesis -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
-            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #070b14;
             color: #f8fafc;
-            overflow-x: hidden;
+            overflow: hidden;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
         .font-game {
             font-family: 'Fredoka', sans-serif;
         }
+
+        /* Latar belakang ambient glow estetik */
+        .ambient-bg {
+            background:
+                radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, #0f172a 0%, #060913 100%);
+        }
+
+        /* Kartu kaca premium */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
         /* Animasi kemunculan simbol X dan O */
         @keyframes popIn {
-            0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
-            75% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+            0% { transform: scale(0.25) rotate(-12deg); opacity: 0; }
+            70% { transform: scale(1.1) rotate(3deg); opacity: 1; }
             100% { transform: scale(1) rotate(0deg); opacity: 1; }
         }
         .symbol-pop {
-            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
+
         /* Animasi kilau kotak pemenang */
         @keyframes winPulse {
-            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(250, 204, 21, 0.6); }
-            50% { transform: scale(1.04); box-shadow: 0 0 32px rgba(250, 204, 21, 0.95); }
+            0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(250, 204, 21, 0.55); }
+            50% { transform: scale(1.03); box-shadow: 0 0 30px rgba(250, 204, 21, 0.9); }
         }
         .win-cell {
             animation: winPulse 1.2s infinite ease-in-out;
             border-color: #facc15 !important;
-            background: rgba(250, 204, 21, 0.16) !important;
+            background: linear-gradient(145deg, rgba(250, 204, 21, 0.22), rgba(234, 179, 8, 0.08)) !important;
         }
-        /* Animasi tanda yang dipilih untuk digeser */
-        @keyframes selectedBounce {
-            0%, 100% { transform: scale(1.03); box-shadow: 0 0 18px rgba(52, 211, 153, 0.75); }
-            50% { transform: scale(1.08); box-shadow: 0 0 28px rgba(52, 211, 153, 1); }
+
+        /* Animasi tanda terpilih untuk digeser */
+        @keyframes selectedGlow {
+            0%, 100% { transform: scale(1.02); box-shadow: 0 0 16px rgba(52, 211, 153, 0.65); }
+            50% { transform: scale(1.06); box-shadow: 0 0 26px rgba(52, 211, 153, 0.95); }
         }
         .selected-cell {
-            animation: selectedBounce 0.9s infinite ease-in-out;
+            animation: selectedGlow 0.95s infinite ease-in-out;
             border-color: #34d399 !important;
-            background: rgba(16, 185, 129, 0.2) !important;
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.1)) !important;
         }
-        /* Efek tombol 3D arcade */
-        .btn-arcade {
-            transition: all 0.15s ease;
-            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+
+        /* Efek tekan tombol */
+        .btn-press {
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
         }
-        .btn-arcade:active:not(:disabled) {
-            transform: translateY(2px);
-            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        .btn-press:active:not(:disabled) {
+            transform: scale(0.97);
         }
+
+        /* Kotak 9 papan estetik */
         .cell-box {
             aspect-ratio: 1 / 1;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 10px rgba(0, 0, 0, 0.35);
         }
         .cell-box:active:not(:disabled) {
-            transform: scale(0.94);
+            transform: scale(0.93);
         }
-        /* Bingkai Adaptif Otomatis: Menyesuaikan tinggi & lebar layar perangkat apa pun */
+
+        /* Container utama otomatis menyesuaikan semua layar HP */
         .app-shell {
             width: 100%;
             height: 100%;
             max-width: 440px;
         }
-        /* Ukuran papan 9 kotak otomatis menyesuaikan sisa ruang vertikal & lebar layar HP */
+
+        /* Papan 9 kotak proporsional memenuhi lebar HP */
         .board-wrapper {
-            width: min(88vw, 41dvh, 330px);
-            height: min(88vw, 41dvh, 330px);
+            width: min(91vw, 47dvh, 385px);
+            height: min(91vw, 47dvh, 385px);
             aspect-ratio: 1 / 1;
             margin-left: auto;
             margin-right: auto;
         }
     </style>
 </head>
-<body class="h-[100dvh] w-screen bg-slate-950 flex items-center justify-center overflow-hidden p-0 sm:p-3">
+<body class="h-[100dvh] w-screen ambient-bg flex items-center justify-center overflow-hidden p-0 sm:p-3">
 
-    <!-- Container Utama Adaptif Otomatis (Seimbang Atas & Bawah di Semua Ukuran Layar HP) -->
-    <main class="app-shell bg-gradient-to-b from-slate-800/95 via-slate-900 to-slate-950 sm:rounded-[2rem] sm:border sm:border-slate-700/80 sm:shadow-2xl px-3.5 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex flex-col justify-between overflow-hidden">
+    <!-- Bingkai Utama HP-Friendly -->
+    <main class="app-shell sm:rounded-[2.25rem] sm:border sm:border-slate-700/60 sm:bg-slate-950/60 sm:backdrop-blur-xl sm:shadow-[0_25px_70px_rgba(0,0,0,0.75)] px-3.5 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] flex flex-col gap-2 overflow-hidden">
         
-        <!-- Header Judul Aplikasi Ringkas -->
-        <header class="text-center w-full shrink-0">
-            <div class="flex items-center justify-between gap-2 mb-1">
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-[10px] font-semibold text-slate-300">
-                    <span id="connectionDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    <span id="connectionStatus">ONLINE</span>
-                </div>
-                <button id="soundToggleBtn" class="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-[10px] text-slate-300 hover:text-white transition cursor-pointer">
-                    <span id="soundIcon">🔊</span>
-                    <span id="soundText">Suara</span>
-                </button>
+        <!-- Header Minimalis Elegan -->
+        <header class="w-full shrink-0 flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-card text-[10px] font-bold tracking-wide text-slate-300">
+                <span id="connectionDot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                <span id="connectionStatus">ONLINE</span>
             </div>
-            <h1 class="font-game text-xl sm:text-2xl font-bold tracking-wider bg-gradient-to-r from-cyan-400 via-blue-400 to-rose-400 bg-clip-text text-transparent drop-shadow leading-tight">
-                KEBEK 9 KOTAK
-            </h1>
-            <p class="text-slate-400 text-[10px] leading-tight">3 Tanda • Taruh lalu Geser hingga 3 Sejajar</p>
+
+            <div class="text-center">
+                <h1 class="font-game text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-cyan-300 via-sky-300 to-rose-300 bg-clip-text text-transparent leading-none">
+                    KEBEK 9 KOTAK
+                </h1>
+                <p class="text-[9px] text-slate-400 font-medium tracking-wide mt-0.5">3 Tanda • Taruh & Geser</p>
+            </div>
+
+            <button id="soundToggleBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full glass-card text-[10px] font-semibold text-slate-300 hover:text-white btn-press cursor-pointer">
+                <span id="soundIcon">🔊</span>
+                <span id="soundText">Suara</span>
+            </button>
         </header>
 
-        <!-- Kotak Notifikasi / Toast Pengganti Alert -->
-        <div id="toastBox" class="hidden w-full shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-medium text-center transition-all duration-300 border"></div>
+        <!-- Toast Notifikasi Mengambang -->
+        <div id="toastBox" class="hidden w-full shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-center transition-all duration-300 border backdrop-blur-md"></div>
 
         <!-- ==========================================
-             LAYAR 1: LOBBY PEMILIHAN SERVER / CLIENT
+             LAYAR 1: LOBBY MODERN & BERSIH
              ========================================== -->
-        <section id="lobbyScreen" class="w-full my-auto shrink-0 bg-slate-800/85 backdrop-blur-md border border-slate-700/80 rounded-3xl p-4 shadow-2xl">
-            <div class="text-center mb-3">
-                <h2 class="text-base font-bold text-white">Pilih Peran HP Ini</h2>
-                <p class="text-[11px] text-slate-400">Isi nama, lalu pilih Server (HP 1) atau Client (HP 2)</p>
+        <section id="lobbyScreen" class="w-full my-auto shrink-0 glass-card rounded-[1.75rem] p-4 shadow-2xl">
+            <div class="text-center mb-3.5">
+                <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-rose-500/20 border border-slate-700/70 mb-2 shadow-inner">
+                    <span class="font-game text-lg font-bold bg-gradient-to-r from-cyan-400 to-rose-400 bg-clip-text text-transparent">X·O</span>
+                </div>
+                <h2 class="text-base font-extrabold text-white tracking-tight">Mulai Duel 2 HP</h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Masukkan namamu, lalu pilih peran HP ini</p>
             </div>
 
             <!-- Input Nama Pemain -->
-            <div class="mb-3">
-                <label for="playerNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                    Nama Pemain:
+            <div class="mb-3.5">
+                <label for="playerNameInput" class="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 ml-1">
+                    Nama Pemain
                 </label>
-                <input id="playerNameInput" type="text" maxlength="16" placeholder="Ketik namamu..."
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-600 focus:border-cyan-400 focus:outline-none text-white font-semibold text-sm placeholder-slate-500">
-            </div>
-
-            <!-- Pilihan 1: HP 1 Sebagai Server -->
-            <div class="bg-slate-900/65 border border-indigo-500/30 rounded-2xl p-3.5 mb-3">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">HP 1 (Silang X)</span>
-                    <span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full font-semibold">Host</span>
+                <div class="relative">
+                    <input id="playerNameInput" type="text" maxlength="16" placeholder="Ketik nama panggilanmu..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950/80 border border-slate-700/90 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 focus:outline-none text-white font-semibold text-sm placeholder-slate-500 transition">
                 </div>
-                <button id="createRoomBtn" class="btn-arcade w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-bold text-base flex items-center justify-center gap-2 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
-                    </svg>
-                    <span>SEBAGAI SERVER</span>
-                </button>
-                <p class="text-[10px] text-slate-400 text-center mt-1.5">Otomatis buat Room ID & masuk ke papan game.</p>
             </div>
 
-            <!-- Pilihan 2: HP 2 Sebagai Client -->
-            <div class="bg-slate-900/65 border border-emerald-500/30 rounded-2xl p-3.5">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">HP 2 (Lingkaran O)</span>
-                    <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">Tamu</span>
+            <!-- Kartu Server (HP 1) -->
+            <div class="rounded-2xl bg-gradient-to-br from-indigo-950/60 to-slate-900/80 border border-indigo-500/25 p-3 mb-2.5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">HP Pertama • Tanda X</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">SERVER</span>
+                </div>
+                <button id="createRoomBtn" class="btn-press w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-slate-950 font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 cursor-pointer">
+                    <span>📡 BUAT RUANGAN (SERVER)</span>
+                </button>
+            </div>
+
+            <!-- Kartu Client (HP 2) -->
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-950/50 to-slate-900/80 border border-emerald-500/25 p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">HP Kedua • Tanda O</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CLIENT</span>
                 </div>
                 
-                <button id="openClientBtn" class="btn-arcade w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-base flex items-center justify-center gap-2 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-                    </svg>
-                    <span>SEBAGAI CLIENT</span>
+                <button id="openClientBtn" class="btn-press w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 cursor-pointer">
+                    <span>📱 GABUNG RUANGAN (CLIENT)</span>
                 </button>
 
-                <!-- Form Input Room ID (Muncul saat tombol Client ditekan) -->
-                <div id="clientJoinPanel" class="hidden mt-2.5 pt-2.5 border-t border-slate-700/80">
-                    <label for="roomCodeInput" class="block text-[11px] font-semibold text-slate-300 mb-1.5 text-center">
-                        Masukkan 4 Digit Room ID Server:
+                <!-- Form Input Room ID -->
+                <div id="clientJoinPanel" class="hidden mt-2.5 pt-2.5 border-t border-slate-700/60">
+                    <label for="roomCodeInput" class="block text-[10px] font-semibold text-slate-300 mb-1.5 text-center">
+                        Ketik 4 Digit Room ID dari HP Server:
                     </label>
                     <div class="flex gap-2">
                         <input id="roomCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="0000"
-                            class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-600 focus:border-emerald-400 focus:outline-none text-center font-game text-xl tracking-[0.35em] text-white uppercase placeholder-slate-600">
-                        <button id="joinRoomBtn" class="btn-arcade px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shrink-0 cursor-pointer">
+                            class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-600 focus:border-emerald-400 focus:outline-none text-center font-game text-xl tracking-[0.35em] text-white placeholder-slate-600">
+                        <button id="joinRoomBtn" class="btn-press px-5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs shrink-0 cursor-pointer">
                             Masuk
                         </button>
                     </div>
@@ -174,42 +196,42 @@
         </section>
 
         <!-- ==========================================
-             LAYAR 2: ARENA 9 KOTAK + CHAT TIPIS RAPI
+             LAYAR 2: ARENA 9 KOTAK ESTETIK + CHAT
              ========================================== -->
-        <section id="gameScreen" class="hidden w-full flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+        <section id="gameScreen" class="hidden w-full flex-1 min-h-0 flex flex-col justify-center gap-2">
             
-            <!-- Bar Atas: Room ID & Tombol Undang / Keluar -->
-            <div class="w-full shrink-0 bg-slate-800/90 border border-slate-700/80 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 shadow">
+            <!-- Bar Identitas Room & Aksi Cepat -->
+            <div class="w-full shrink-0 glass-card rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
-                    <span id="roleBadge" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 shrink-0">SERVER</span>
-                    <span id="displayRoomCode" class="font-game text-base font-bold tracking-widest text-amber-400 leading-none">----</span>
-                    <button id="copyCodeBtn" title="Salin Kode" class="px-2 py-0.5 rounded-md bg-slate-700/80 hover:bg-slate-600 text-slate-200 text-[10px] font-semibold transition cursor-pointer shrink-0">
+                    <span id="roleBadge" class="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">SERVER</span>
+                    <span id="displayRoomCode" class="font-game text-base font-bold tracking-widest text-amber-300 leading-none">----</span>
+                    <button id="copyCodeBtn" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-semibold btn-press cursor-pointer shrink-0">
                         Salin
                     </button>
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="shareLinkBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-[11px] font-semibold transition cursor-pointer">
+                    <button id="shareLinkBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-[10px] font-bold btn-press cursor-pointer">
                         Undang
                     </button>
-                    <button id="leaveRoomBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-[11px] font-semibold transition cursor-pointer">
+                    <button id="leaveRoomBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[10px] font-bold btn-press cursor-pointer">
                         Keluar
                     </button>
                 </div>
             </div>
 
-            <!-- Kartu Pemain X & O Ringkas Horizontal -->
+            <!-- Papan Skor 2 Pemain (Desain Pill Modern) -->
             <div class="w-full shrink-0 grid grid-cols-2 gap-2">
-                <!-- Kartu Pemain X (Server) -->
-                <div id="cardPlayerX" class="bg-slate-800/85 border-2 border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0">
+                <!-- Kartu Pemain X -->
+                <div id="cardPlayerX" class="glass-card border-2 border-slate-700/70 rounded-2xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0">
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1">
-                            <span class="w-4 h-4 rounded bg-cyan-500/20 text-cyan-400 font-game font-bold flex items-center justify-center text-[11px] shrink-0">X</span>
-                            <span id="labelPlayerX" class="text-xs font-bold text-slate-200 truncate">Server</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-4 rounded-md bg-cyan-500/20 text-cyan-300 font-game font-bold flex items-center justify-center text-[11px] shrink-0">X</span>
+                            <span id="labelPlayerX" class="text-xs font-bold text-white truncate">Server</span>
                         </div>
                         <div class="flex items-center gap-1 mt-0.5">
-                            <span id="idPlayerX" class="text-[9px] font-mono text-cyan-300/80 truncate">ID: ----</span>
-                            <span id="badgeYouX" class="hidden text-[8px] font-bold uppercase px-1 rounded bg-cyan-500/20 text-cyan-300 shrink-0">HP Ini</span>
+                            <span id="idPlayerX" class="text-[9px] font-mono text-slate-400 truncate">ID: ----</span>
+                            <span id="badgeYouX" class="hidden text-[8px] font-extrabold uppercase px-1 rounded bg-cyan-500/20 text-cyan-300 shrink-0">Kamu</span>
                         </div>
                         <div id="piecesX" class="flex items-center gap-1 mt-1">
                             <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
@@ -217,19 +239,21 @@
                             <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
                         </div>
                     </div>
-                    <span id="scoreX" class="font-game text-xl font-bold text-white pl-1.5 shrink-0">0</span>
+                    <div class="pl-1.5 shrink-0 text-right">
+                        <span id="scoreX" class="font-game text-2xl font-bold text-cyan-300 leading-none">0</span>
+                    </div>
                 </div>
 
-                <!-- Kartu Pemain O (Client) -->
-                <div id="cardPlayerO" class="bg-slate-800/85 border-2 border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0">
+                <!-- Kartu Pemain O -->
+                <div id="cardPlayerO" class="glass-card border-2 border-slate-700/70 rounded-2xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0">
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1">
-                            <span class="w-4 h-4 rounded bg-rose-500/20 text-rose-400 font-game font-bold flex items-center justify-center text-[11px] shrink-0">O</span>
-                            <span id="labelPlayerO" class="text-xs font-bold text-slate-200 truncate">Client...</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-4 h-4 rounded-md bg-rose-500/20 text-rose-300 font-game font-bold flex items-center justify-center text-[11px] shrink-0">O</span>
+                            <span id="labelPlayerO" class="text-xs font-bold text-white truncate">Menunggu...</span>
                         </div>
                         <div class="flex items-center gap-1 mt-0.5">
-                            <span id="idPlayerO" class="text-[9px] font-mono text-rose-300/80 truncate">ID: ----</span>
-                            <span id="badgeYouO" class="hidden text-[8px] font-bold uppercase px-1 rounded bg-rose-500/20 text-rose-300 shrink-0">HP Ini</span>
+                            <span id="idPlayerO" class="text-[9px] font-mono text-slate-400 truncate">ID: ----</span>
+                            <span id="badgeYouO" class="hidden text-[8px] font-extrabold uppercase px-1 rounded bg-rose-500/20 text-rose-300 shrink-0">Kamu</span>
                         </div>
                         <div id="piecesO" class="flex items-center gap-1 mt-1">
                             <span class="w-2 h-2 rounded-full bg-rose-400"></span>
@@ -237,63 +261,74 @@
                             <span class="w-2 h-2 rounded-full bg-rose-400"></span>
                         </div>
                     </div>
-                    <span id="scoreO" class="font-game text-xl font-bold text-white pl-1.5 shrink-0">0</span>
-                </div>
-            </div>
-
-            <!-- Banner Status Giliran / Hasil -->
-            <div id="turnBanner" class="w-full shrink-0 py-1.5 px-3 rounded-xl bg-slate-800/90 border border-slate-700 text-center font-bold text-[11px] leading-snug shadow transition-all">
-                Menunggu HP Client bergabung...
-            </div>
-
-            <!-- PAPAN PERMAINAN 9 KOTAK (3x3) OTOMATIS MENYESUAIKAN LAYAR HP -->
-            <div class="w-full flex-1 min-h-0 flex items-center justify-center">
-                <div class="board-wrapper bg-slate-800/90 p-2 rounded-2xl border border-slate-700/90 shadow-xl">
-                    <div id="boardGrid" class="grid grid-cols-3 grid-rows-3 gap-2 w-full h-full">
-                        <!-- 9 Kotak di-render otomatis oleh JavaScript -->
+                    <div class="pl-1.5 shrink-0 text-right">
+                        <span id="scoreO" class="font-game text-2xl font-bold text-rose-300 leading-none">0</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Tombol Main Lagi (Muncul saat ronde selesai) -->
-            <button id="rematchBtn" class="hidden shrink-0 btn-arcade w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-xs cursor-pointer">
+            <!-- Banner Status Giliran -->
+            <div id="turnBanner" class="w-full shrink-0 py-1.5 px-3 rounded-xl glass-card text-center font-bold text-[11px] leading-snug transition-all">
+                Menunggu HP Client bergabung...
+            </div>
+
+            <!-- PAPAN PERMAINAN 9 KOTAK DENGAN GARIS JARING TRADISIONAL -->
+            <div class="w-full shrink-0 flex items-center justify-center">
+                <div class="board-wrapper relative glass-card p-2.5 rounded-[1.6rem] shadow-[0_12px_35px_rgba(0,0,0,0.55)]">
+                    <!-- Garis Penghubung Jaring Papan (Horizontal, Vertikal & Diagonal) -->
+                    <svg class="absolute inset-0 w-full h-full p-7 pointer-events-none opacity-30" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <line x1="16" y1="16" x2="84" y2="16" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="16" y1="50" x2="84" y2="50" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="16" y1="84" x2="84" y2="84" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="16" y1="16" x2="16" y2="84" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="50" y1="16" x2="50" y2="84" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="84" y1="16" x2="84" y2="84" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="16" y1="16" x2="84" y2="84" stroke="#94a3b8" stroke-width="1.2"/>
+                        <line x1="84" y1="16" x2="16" y2="84" stroke="#94a3b8" stroke-width="1.2"/>
+                    </svg>
+
+                    <div id="boardGrid" class="relative z-10 grid grid-cols-3 grid-rows-3 gap-2.5 w-full h-full">
+                        <!-- 9 Kotak di-render otomatis -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Main Lagi -->
+            <button id="rematchBtn" class="hidden shrink-0 btn-press w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 cursor-pointer">
                 🔄 Main Lagi (Ronde Berikutnya)
             </button>
 
-            <!-- ==========================================
-                 KOLOM CHAT TIPIS MINIMALIS DI BAWAH 9 KOTAK
-                 ========================================== -->
-            <div class="w-full shrink-0 bg-slate-900/95 border border-slate-700/90 rounded-xl px-2.5 py-1.5 shadow-lg">
-                <!-- Area Maksimal 3 Baris Chat Terbaru (Otomatis Hilang) -->
-                <div id="chatMessagesBox" class="w-full max-h-[54px] overflow-hidden flex flex-col justify-end gap-0.5 text-[11px] leading-[16px] text-slate-300 mb-1.5 px-0.5">
-                    <span class="text-slate-500 italic truncate">💬 Belum ada chat • Sapa lawanmu di bawah</span>
+            <!-- KOLOM CHAT TIPIS 3 BARIS MENDEKAT BATAS BAWAH 9 KOTAK -->
+            <div class="w-full shrink-0 glass-card rounded-2xl px-2.5 py-1.5 shadow-lg">
+                <!-- Maksimal 3 baris chat terbaru (otomatis hilang) -->
+                <div id="chatMessagesBox" class="w-full max-h-[52px] overflow-hidden flex flex-col justify-end gap-0.5 text-[11px] leading-[16px] text-slate-300 mb-1.5 px-0.5">
+                    <span class="text-slate-500 italic truncate">💬 Sapa lawanmu di bawah...</span>
                 </div>
 
                 <!-- Baris Input Tipis + Emot Cepat -->
                 <form id="chatForm" class="flex items-center gap-1">
-                    <button type="button" data-quick="Halo! 👋" title="Sapa Halo" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs leading-none cursor-pointer shrink-0">👋</button>
-                    <button type="button" data-quick="Mantap! 🔥" title="Mantap" class="quick-chat-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs leading-none cursor-pointer shrink-0">🔥</button>
-                    <input id="chatInput" type="text" maxlength="80" placeholder="Chat singkat..."
-                        class="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-xs placeholder-slate-500">
-                    <button type="submit" id="sendChatBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-bold text-xs shrink-0 cursor-pointer transition">
+                    <button type="button" data-quick="Halo! 👋" class="quick-chat-btn px-2 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs leading-none btn-press cursor-pointer shrink-0">👋</button>
+                    <button type="button" data-quick="Mantap! 🔥" class="quick-chat-btn px-2 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-xs leading-none btn-press cursor-pointer shrink-0">🔥</button>
+                    <input id="chatInput" type="text" maxlength="80" placeholder="Tulis pesan singkat..."
+                        class="flex-1 min-w-0 px-2.5 py-1 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-cyan-400 focus:outline-none text-white text-xs placeholder-slate-500">
+                    <button type="submit" id="sendChatBtn" class="px-3 py-1 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-extrabold text-xs shrink-0 btn-press cursor-pointer">
                         Kirim
                     </button>
                 </form>
             </div>
         </section>
 
-        <!-- Footer kosong -->
         <footer class="hidden"></footer>
     </main>
 
-    <!-- Firebase & Logika Game Multiplayer (3 Tanda Bisa Digeser) -->
+    <!-- Firebase & Logika Game Multiplayer -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { initializeFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
-        // 1. KONFIGURASI FIREBASE & INISIALISASI
+        // 1. KONFIGURASI FIREBASE
         // ==========================================
         const firebaseConfig = {
             apiKey: "AIzaSyDjnaZ4ynyzTbvgOfJ4lPYmJ3IHLV-cqZQ",
@@ -331,9 +366,9 @@
         let lastChatCount = 0;
         let currentRoomData = null;
         let chatAutoHideTimer = null;
-        const CHAT_AUTO_HIDE_MS = 12000; // Pesan hilang otomatis setelah 12 detik
+        const CHAT_AUTO_HIDE_MS = 12000;
 
-        // Peta Langkah Geser Sah (Garis lurus & diagonal papan 3x3)
+        // Peta Langkah Geser Sah
         const ADJACENCY = {
             0: [1, 3, 4],
             1: [0, 2, 4],
@@ -346,11 +381,10 @@
             8: [4, 5, 7]
         };
 
-        // Kombinasi 3 sejajar untuk menang
         const WIN_LINES = [
-            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Mendatar
-            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Menurun
-            [0, 4, 8], [2, 4, 6]             // Diagonal
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
         ];
 
         // Referensi Elemen DOM
@@ -396,7 +430,6 @@
         const chatMessagesBox = document.getElementById('chatMessagesBox');
         const chatForm = document.getElementById('chatForm');
         const chatInput = document.getElementById('chatInput');
-        const sendChatBtn = document.getElementById('sendChatBtn');
 
         // ==========================================
         // 2. UTILITAS NOTIFIKASI, ID, SESI & AUDIO
@@ -418,7 +451,7 @@
                 toastBox.classList.add('bg-cyan-500/20', 'border-cyan-500/50', 'text-cyan-200');
             }
             if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 4500);
+            toastTimer = setTimeout(() => toastBox.classList.add('hidden'), 4200);
         }
 
         function escapeHtml(text) {
@@ -428,8 +461,7 @@
         }
 
         function generateCustomPlayerId(rolePrefix) {
-            const randNum = Math.floor(1000 + Math.random() * 9000);
-            return `${rolePrefix}-${randNum}`;
+            return `${rolePrefix}-${Math.floor(1000 + Math.random() * 9000)}`;
         }
 
         function generateRoomCode() {
@@ -484,7 +516,7 @@
         });
 
         // ==========================================
-        // 3. OTENTIKASI PERANGKAT & REF FIRESTORE
+        // 3. OTENTIKASI PERANGKAT & FIRESTORE
         // ==========================================
         function getFallbackUser() {
             let localUid = sessionStorage.getItem('kebek_local_uid');
@@ -503,7 +535,7 @@
             } catch (_) {
                 currentUser = getFallbackUser();
             }
-            connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
             connectionStatus.textContent = 'ONLINE';
             return currentUser;
         }
@@ -511,7 +543,7 @@
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 currentUser = user;
-                connectionDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
                 connectionStatus.textContent = 'ONLINE';
             }
         });
@@ -521,12 +553,12 @@
         }
 
         // ==========================================
-        // 4. LOGIKA PEMBUATAN & GABUNG RUANGAN
+        // 4. PEMBUATAN & GABUNG RUANGAN
         // ==========================================
         createRoomBtn.addEventListener('click', async () => {
             const nameVal = playerNameInput.value.trim();
             if (!nameVal) {
-                showToast('Isi nama pemain terlebih dahulu sebelum membuat Server!', 'error');
+                showToast('Isi nama pemain terlebih dahulu!', 'error');
                 playerNameInput.focus();
                 return;
             }
@@ -567,10 +599,10 @@
                 selectedIndex = null;
                 saveActiveSession(roomId, 'X', nameVal, serverCustomId);
                 enterGameArena(roomId, 'X', initialData);
-                showToast(`ID Server kamu: ${serverCustomId} • Room: ${roomId}`, 'success');
+                showToast(`ID Server: ${serverCustomId} • Room: ${roomId}`, 'success');
             } catch (err) {
                 console.error(err);
-                showToast('Gagal membuat ruangan. Periksa koneksi internet Anda.', 'error');
+                showToast('Gagal membuat ruangan. Cek koneksi internet.', 'error');
             } finally {
                 createRoomBtn.disabled = false;
                 createRoomBtn.innerHTML = originalHTML;
@@ -585,14 +617,14 @@
         joinRoomBtn.addEventListener('click', async () => {
             const nameVal = playerNameInput.value.trim();
             if (!nameVal) {
-                showToast('Isi nama pemain terlebih dahulu sebelum masuk!', 'error');
+                showToast('Isi nama pemain terlebih dahulu!', 'error');
                 playerNameInput.focus();
                 return;
             }
 
             const code = roomCodeInput.value.trim();
             if (!/^\d{4}$/.test(code)) {
-                showToast('Masukkan 4 digit angka Room ID dari HP Server!', 'error');
+                showToast('Masukkan 4 digit angka Room ID dari Server!', 'error');
                 roomCodeInput.focus();
                 return;
             }
@@ -606,13 +638,13 @@
                 const snap = await withTimeout(getDoc(roomRef), 8000);
 
                 if (!snap.exists()) {
-                    showToast(`Room ID ${code} tidak ditemukan. Periksa kode dari HP Server!`, 'error');
+                    showToast(`Room ID ${code} tidak ditemukan!`, 'error');
                     return;
                 }
 
                 const data = snap.data();
                 if (data.clientUid && data.clientUid !== user.uid) {
-                    showToast('Ruangan ini sudah penuh (sudah ada 2 HP bermain).', 'error');
+                    showToast('Ruangan sudah penuh (2 HP sudah terhubung).', 'error');
                     return;
                 }
 
@@ -633,7 +665,7 @@
                 selectedIndex = null;
                 saveActiveSession(code, 'O', nameVal, clientCustomId);
                 enterGameArena(code, 'O', { ...data, ...updates });
-                showToast(`ID Client kamu: ${clientCustomId} • Terhubung ke Room ${code}!`, 'success');
+                showToast(`ID Client: ${clientCustomId} • Masuk Room ${code}!`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal bergabung ke ruangan. Coba lagi.', 'error');
@@ -651,7 +683,7 @@
         });
 
         // ==========================================
-        // 5. MASUK KE ARENA & SINKRONISASI REAL-TIME
+        // 5. ARENA & SINKRONISASI REAL-TIME
         // ==========================================
         function enterGameArena(roomId, symbol, initialData) {
             lobbyScreen.classList.add('hidden');
@@ -660,12 +692,12 @@
             displayRoomCode.textContent = roomId;
             if (symbol === 'X') {
                 roleBadge.textContent = 'SERVER (X)';
-                roleBadge.className = 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 shrink-0';
+                roleBadge.className = 'text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0';
                 badgeYouX.classList.remove('hidden');
                 badgeYouO.classList.add('hidden');
             } else {
                 roleBadge.textContent = 'CLIENT (O)';
-                roleBadge.className = 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0';
+                roleBadge.className = 'text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0';
                 badgeYouO.classList.remove('hidden');
                 badgeYouX.classList.add('hidden');
             }
@@ -688,7 +720,6 @@
                 renderGameState(data);
             }, (error) => {
                 console.error('Snapshot error:', error);
-                showToast('Koneksi terganggu, mencoba menyambung ulang...', 'error');
             });
         }
 
@@ -707,9 +738,9 @@
             let html = '';
             for (let i = 0; i < 3; i++) {
                 if (i < remaining) {
-                    html += `<span class="w-2 h-2 rounded-full ${colorClass}"></span>`;
+                    html += `<span class="w-2 h-2 rounded-full ${colorClass} shadow-sm"></span>`;
                 } else {
-                    html += `<span class="w-2 h-2 rounded-full bg-slate-700 border border-slate-600"></span>`;
+                    html += `<span class="w-2 h-2 rounded-full bg-slate-800 border border-slate-600/80"></span>`;
                 }
             }
             containerEl.innerHTML = html;
@@ -722,7 +753,6 @@
             const myCount = mySymbol === 'X' ? countX : countO;
             const isSlidePhaseForMe = myCount >= 3;
 
-            // Update nama, ID, sisa tanda, & skor
             labelPlayerX.textContent = data.hostName || 'Server';
             labelPlayerO.textContent = data.clientName || 'Menunggu...';
             idPlayerX.textContent = `ID: ${data.hostCustomId || '----'}`;
@@ -733,34 +763,32 @@
             renderPieceDots(piecesX, countX, 'bg-cyan-400');
             renderPieceDots(piecesO, countO, 'bg-rose-400');
 
-            // Highlight kartu pemain yang sedang mendapat giliran
+            // Highlight kartu pemain aktif
             const isTurnX = data.status === 'playing' && data.turn === 'X';
             const isTurnO = data.status === 'playing' && data.turn === 'O';
-            cardPlayerX.className = `bg-slate-800/85 border-2 ${isTurnX ? 'border-cyan-400 shadow-lg shadow-cyan-500/15' : 'border-slate-700'} rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0`;
-            cardPlayerO.className = `bg-slate-800/85 border-2 ${isTurnO ? 'border-rose-400 shadow-lg shadow-rose-500/15' : 'border-slate-700'} rounded-xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0`;
+            cardPlayerX.className = `glass-card border-2 ${isTurnX ? 'border-cyan-400/90 bg-cyan-950/25 shadow-[0_0_20px_rgba(34,211,238,0.18)]' : 'border-slate-700/60'} rounded-2xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0`;
+            cardPlayerO.className = `glass-card border-2 ${isTurnO ? 'border-rose-400/90 bg-rose-950/25 shadow-[0_0_20px_rgba(251,113,133,0.18)]' : 'border-slate-700/60'} rounded-2xl px-2.5 py-1.5 flex items-center justify-between transition-all min-w-0`;
 
-            // Reset pilihan geser jika bukan giliran kita
             if (data.turn !== mySymbol || data.status !== 'playing') {
                 selectedIndex = null;
             }
 
-            // Banner status permainan
             const nameX = data.hostName || 'Server';
             const nameO = data.clientName || 'Client';
 
             if (data.status === 'waiting') {
-                turnBanner.textContent = `⏳ Menunggu HP Client masuk dengan Room ID: ${data.roomId}`;
-                turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-center font-bold text-[11px] leading-snug shadow';
+                turnBanner.textContent = `⏳ Menunggu HP Client masuk Room ID: ${data.roomId}`;
+                turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-center font-bold text-[11px] leading-snug';
                 rematchBtn.classList.add('hidden');
             } else if (data.status === 'finished') {
                 rematchBtn.classList.remove('hidden');
                 if (data.winner === mySymbol) {
                     turnBanner.textContent = `🏆 SELAMAT! Kamu (${mySymbol === 'X' ? nameX : nameO}) Menang!`;
-                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-center font-bold text-[11px] leading-snug shadow';
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-200 text-center font-bold text-[11px] leading-snug';
                 } else {
                     const winName = data.winner === 'X' ? nameX : nameO;
                     turnBanner.textContent = `😅 ${winName} (${data.winner}) Berhasil 3 Sejajar!`;
-                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-rose-500/20 border border-rose-400 text-rose-200 text-center font-bold text-[11px] leading-snug shadow';
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-rose-500/20 border border-rose-400/70 text-rose-200 text-center font-bold text-[11px] leading-snug';
                 }
             } else {
                 rematchBtn.classList.add('hidden');
@@ -768,15 +796,15 @@
                     if (!isSlidePhaseForMe) {
                         turnBanner.textContent = `🎯 GILIRANMU (${mySymbol}) • Taruh tanda ke-${myCount + 1} dari 3`;
                     } else if (selectedIndex === null) {
-                        turnBanner.textContent = `👆 GILIRANMU (${mySymbol}) • Pilih 1 tandamu untuk digeser`;
+                        turnBanner.textContent = `👆 GILIRANMU (${mySymbol}) • Ketuk 1 tandamu untuk digeser`;
                     } else {
-                        turnBanner.textContent = `➡️ Ketuk kotak tujuan yang bercahaya untuk menggeser`;
+                        turnBanner.textContent = `➡️ Ketuk titik hijau untuk menggeser tanda`;
                     }
-                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-400/70 text-cyan-100 text-center font-bold text-[11px] leading-snug shadow';
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-400/60 text-cyan-100 text-center font-bold text-[11px] leading-snug';
                 } else {
                     const oppName = data.turn === 'X' ? nameX : nameO;
                     turnBanner.textContent = `⏳ Giliran ${oppName} (${data.turn}) sedang melangkah...`;
-                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-300 text-center font-bold text-[11px] leading-snug shadow';
+                    turnBanner.className = 'w-full shrink-0 py-1.5 px-3 rounded-xl glass-card text-slate-300 text-center font-semibold text-[11px] leading-snug';
                 }
             }
 
@@ -806,30 +834,33 @@
                 } else if (isSelected) {
                     baseClasses += 'selected-cell ';
                 } else if (isTarget) {
-                    baseClasses += 'bg-emerald-500/15 border-emerald-400/80 hover:bg-emerald-500/25 shadow-inner ';
+                    baseClasses += 'bg-emerald-500/15 border-emerald-400/80 hover:bg-emerald-500/25 ';
+                } else if (cellVal === 'X') {
+                    baseClasses += 'bg-slate-900/95 border-cyan-500/35 ';
+                } else if (cellVal === 'O') {
+                    baseClasses += 'bg-slate-900/95 border-rose-500/35 ';
                 } else {
-                    baseClasses += 'bg-slate-900/90 border-slate-700/90 hover:border-slate-500 ';
+                    baseClasses += 'bg-slate-900/85 border-slate-700/80 hover:border-slate-500 ';
                 }
                 btn.className = baseClasses;
 
                 if (cellVal === 'X') {
-                    btn.innerHTML = `<span class="text-cyan-400 drop-shadow ${boardChanged ? 'symbol-pop' : ''}">X</span>`;
+                    btn.innerHTML = `<span class="text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.5)] ${boardChanged ? 'symbol-pop' : ''}">X</span>`;
                 } else if (cellVal === 'O') {
-                    btn.innerHTML = `<span class="text-rose-400 drop-shadow ${boardChanged ? 'symbol-pop' : ''}">O</span>`;
+                    btn.innerHTML = `<span class="text-rose-400 drop-shadow-[0_0_12px_rgba(251,113,133,0.5)] ${boardChanged ? 'symbol-pop' : ''}">O</span>`;
                 } else if (isTarget) {
-                    btn.innerHTML = `<span class="w-3.5 h-3.5 rounded-full bg-emerald-400/80 animate-ping"></span>`;
+                    btn.innerHTML = `<span class="w-4 h-4 rounded-full bg-emerald-400/90 shadow-[0_0_12px_#34d399] animate-ping"></span>`;
                 }
 
                 btn.addEventListener('click', () => handleCellClick(i, data));
                 boardGrid.appendChild(btn);
             }
 
-            // Render Chat Terbaru
             renderChatMessages(data.messages || []);
         }
 
         // ==========================================
-        // 6. LOGIKA KLIK KOTAK (TARUH 3 TANDA & GESER)
+        // 6. LOGIKA KLIK KOTAK (TARUH 3 & GESER)
         // ==========================================
         async function handleCellClick(index, data) {
             if (isSubmittingMove) return;
@@ -845,7 +876,6 @@
             const board = [...data.board];
             const myCount = board.filter(c => c === mySymbol).length;
 
-            // FASE 1: Taruh tanda hingga maksimal 3 tanda
             if (myCount < 3) {
                 if (board[index] !== '') {
                     showToast('Kotak sudah terisi! Pilih kotak kosong.', 'error');
@@ -857,7 +887,6 @@
                 return;
             }
 
-            // FASE 2: Sudah memiliki 3 tanda di papan -> Pilih & Geser
             if (board[index] === mySymbol) {
                 selectedIndex = (selectedIndex === index) ? null : index;
                 playSound('select');
@@ -866,7 +895,7 @@
             }
 
             if (selectedIndex === null) {
-                showToast('Ketuk salah satu tandamu sendiri terlebih dahulu untuk digeser!', 'info');
+                showToast('Ketuk salah satu tandamu sendiri terlebih dahulu!', 'info');
                 return;
             }
 
@@ -877,11 +906,10 @@
 
             const allowedNeighbors = ADJACENCY[selectedIndex] || [];
             if (!allowedNeighbors.includes(index)) {
-                showToast('Geser hanya bisa ke kotak kosong yang bersebelahan garis!', 'error');
+                showToast('Geser hanya ke kotak kosong yang bersebelahan garis!', 'error');
                 return;
             }
 
-            // Lakukan pergeseran
             board[selectedIndex] = '';
             board[index] = mySymbol;
             selectedIndex = null;
@@ -890,7 +918,6 @@
         }
 
         async function commitBoardMove(newBoard, data) {
-            // Pengaman mutlak maksimal 3 tanda per pemain
             const totalX = newBoard.filter(c => c === 'X').length;
             const totalO = newBoard.filter(c => c === 'O').length;
             if (totalX > 3 || totalO > 3) {
@@ -933,7 +960,7 @@
         }
 
         // ==========================================
-        // 7. MAIN LAGI, SALIN KODE, UNDANG & KELUAR
+        // 7. MAIN LAGI, SALIN, UNDANG & KELUAR
         // ==========================================
         rematchBtn.addEventListener('click', async () => {
             if (!currentRoomId || !currentRoomData) return;
@@ -1021,7 +1048,7 @@
             }
 
             if (!messages || messages.length === 0) {
-                chatMessagesBox.innerHTML = '<span class="text-slate-500 italic truncate">💬 Belum ada chat • Sapa lawanmu di bawah</span>';
+                chatMessagesBox.innerHTML = '<span class="text-slate-500 italic truncate">💬 Sapa lawanmu di bawah...</span>';
                 lastChatCount = 0;
                 return;
             }
@@ -1034,14 +1061,13 @@
             }
             lastChatCount = messages.length;
 
-            // Maksimal 3 baris chat terbaru & otomatis hilang setelah CHAT_AUTO_HIDE_MS
             const now = Date.now();
             const recentMessages = messages
                 .slice(-3)
                 .filter(m => !m.ts || (now - m.ts) < CHAT_AUTO_HIDE_MS);
 
             if (recentMessages.length === 0) {
-                chatMessagesBox.innerHTML = '<span class="text-slate-500 italic truncate">💬 Belum ada chat aktif • Sapa lawanmu di bawah</span>';
+                chatMessagesBox.innerHTML = '<span class="text-slate-500 italic truncate">💬 Sapa lawanmu di bawah...</span>';
                 return;
             }
 
